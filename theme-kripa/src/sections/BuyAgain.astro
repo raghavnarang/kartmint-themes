@@ -1,0 +1,13 @@
+---
+import BuyAgainIsland from "../islands/BuyAgain";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: unknown;
+}
+
+const apiBase = import.meta.env.PUBLIC_API_BASE ?? "";
+const r2Url = import.meta.env.PUBLIC_R2_URL ?? "";
+---
+
+<BuyAgainIsland client:idle apiBase={apiBase} r2Url={r2Url} />

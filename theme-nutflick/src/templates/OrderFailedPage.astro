@@ -1,0 +1,161 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  headerNavItems,
+  storeName = "Nutflick",
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const now = new Date();
+const year = now.getFullYear();
+const issueLabel = now.toLocaleDateString("en-GB", { month: "short", day: "2-digit" }).toUpperCase();
+const supportEmail = `hello@${storeName.toLowerCase().replace(/\s+/g, "")}.in`;
+const supportTel = storePhone || "";
+---
+
+<BaseLayout
+  title="Payment Held"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <section class="op">
+    <div class="container">
+      <header class="op__head">
+        <div class="op__head-copy">
+          <div class="eyebrow-row">
+            <span class="t-eyebrow">— Section 05 / Returned</span>
+            <span class="eyebrow-row__num">VOL · {year}</span>
+          </div>
+          <h1 class="op__title">
+            Held back.<br />
+            <em>Try again.</em>
+          </h1>
+          <p class="op__lead">
+            The payment didn't make it through. <em>Nothing was charged</em> and your basket is still where you left it — let's give it another go.
+          </p>
+        </div>
+
+        <div class="op__masthead" aria-label="Issue metadata">
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Issue</span>
+            <span class="op__mast-val">{issueLabel}</span>
+          </div>
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Almanac</span>
+            <span class="op__mast-val"><em>{storeName}</em></span>
+          </div>
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Step</span>
+            <span class="op__mast-val">Return · 03</span>
+          </div>
+        </div>
+
+        <div class="op__stamp op__stamp--berry" aria-hidden="true">
+          <div class="op__stamp-inner">
+            <span>— Return</span>
+            <span class="op__stamp-mark">to sender.</span>
+            <span>Payment held</span>
+            <span>{year}</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="op-fail-grid">
+        <article class="op-reasons">
+          <span class="op-reasons__eye">— Most likely reason</span>
+          <h2 class="op-reasons__title">A small <em>hiccup</em> at the gateway.</h2>
+          <ul class="op-reasons__list">
+            <li class="op-reasons__item">
+              <span class="op-reasons__num">01</span>
+              <span class="op-reasons__txt"><strong>Bank declined</strong> — the bank may have flagged it as unusual. Try the same card again or switch to UPI / another card.</span>
+            </li>
+            <li class="op-reasons__item">
+              <span class="op-reasons__num">02</span>
+              <span class="op-reasons__txt"><strong>Network blip</strong> — payment timed out before confirmation. Refresh, retry, all should be steady now.</span>
+            </li>
+            <li class="op-reasons__item">
+              <span class="op-reasons__num">03</span>
+              <span class="op-reasons__txt"><strong>3-D Secure stalled</strong> — the OTP page can sometimes drop. Reopen the checkout and start the payment fresh.</span>
+            </li>
+            <li class="op-reasons__item">
+              <span class="op-reasons__num">04</span>
+              <span class="op-reasons__txt"><strong>Prefer to pay later?</strong> Switch to <em>cash on delivery</em> at checkout — no card needed.</span>
+            </li>
+          </ul>
+        </article>
+
+        <aside class="op-ref" aria-label="Reference">
+          <span class="op-ref__eye">— Reference</span>
+          <h2 class="op-ref__num" id="op-ref-num">
+            <em>Unsaved attempt</em>
+          </h2>
+          <div class="op-ref__rule" aria-hidden="true"></div>
+          <p class="op-ref__line">— Status</p>
+          <p class="op-ref__val"><em>Awaiting payment</em></p>
+
+          <div class="op-ref__help">
+            Stuck twice in a row? Drop us a line at{" "}
+            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+            {supportTel && (
+              <>
+                {" "}or call <a href={`tel:${supportTel}`}>{supportTel}</a>
+              </>
+            )}
+            {" "}with the reference above and we'll sort it.
+          </div>
+        </aside>
+      </div>
+
+      <script is:inline>
+        (function () {
+          var params = new URLSearchParams(window.location.search);
+          var oid = params.get("order");
+          if (!oid) return;
+          var el = document.getElementById("op-ref-num");
+          if (!el) return;
+          el.innerHTML = "Order <em>#" + String(oid).replace(/[^0-9A-Za-z-]/g, "") + "</em>";
+        })();
+      </script>
+
+      <div class="op-cta">
+        <p class="op-cta__copy">Your basket is <em>still warm</em>.</p>
+        <div class="op-cta__btns">
+          <a href="/checkout" class="op-btn op-btn--primary">
+            Retry the checkout <em>→</em>
+          </a>
+          <a href="/cart" class="op-btn op-btn--outline">Review the basket</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

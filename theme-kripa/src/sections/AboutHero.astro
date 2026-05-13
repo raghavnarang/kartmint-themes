@@ -1,0 +1,88 @@
+---
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const tagLine = (config.tagLine as string) || "हमारी कहानी · Our Story";
+const titleLine1 = (config.titleLine1 as string) || "Born from";
+const titleAccent1 = (config.titleAccent1 as string) || "Seva,";
+const titleLine2 = (config.titleLine2 as string) || "rooted in";
+const titleAccent2 = (config.titleAccent2 as string) || "Tradition";
+const hindi = (config.hindi as string) || "";
+const description = (config.description as string) || "";
+const imageKey = (config.imageKey as string) || "";
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+---
+
+<section class="relative overflow-hidden bg-[linear-gradient(160deg,#1A0E18_0%,#3D1F3A_40%,#2E1D2C_70%,#1A0E18_100%)] -mt-[104px] max-md:-mt-[68px] pt-45 max-md:pt-30">
+  {/* Ambient glows */}
+  <div class="absolute top-[20%] left-[10%] w-[350px] h-[350px] rounded-full bg-[radial-gradient(circle,rgba(201,151,62,.08)_0%,transparent_70%)] blur-[80px]" />
+  <div class="absolute bottom-[10%] right-[20%] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(155,77,130,.06)_0%,transparent_70%)] blur-[60px]" />
+  {/* Decorative circles */}
+  <div class="absolute top-[15%] -right-[8%] w-[400px] h-[400px] rounded-full border border-rose-blush/[.04]" />
+  <div class="absolute -bottom-[15%] -left-[5%] w-[350px] h-[350px] rounded-full border border-gold/[.04]" />
+
+  <div class="relative z-1 max-w-[1200px] mx-auto px-10 max-md:px-5">
+    <div class="flex items-center justify-center gap-16 pb-24 max-lg:flex-col max-lg:gap-4 max-lg:pb-16">
+
+      {/* Left — text */}
+      <div class="max-w-130 max-lg:max-w-none max-lg:text-center">
+{tagLine && (
+          <div class="inline-flex items-center gap-3 mb-8">
+            <div class="w-10 h-px bg-gold/40" />
+            <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-gold">{tagLine}</span>
+            <div class="w-10 h-px bg-gold/40" />
+          </div>
+        )}
+
+        <h1 class="font-display text-[54px] font-black text-snow-petal leading-[1.08] mb-6 max-xl:text-[44px] max-md:text-[34px]">
+          {titleLine1}{" "}
+          <span class="italic text-rose-blush">{titleAccent1}</span>
+          <br />
+          {titleLine2}{" "}
+          <span class="bg-[linear-gradient(135deg,#C9973E,#D4772C)] bg-clip-text text-transparent">{titleAccent2}</span>
+        </h1>
+
+        {hindi && (
+          <h2 class="font-hindi text-[20px] font-bold text-rose-blush/50 mb-8 max-md:text-[17px]">
+            {hindi}
+          </h2>
+        )}
+
+        {description && (
+          <p class="font-body text-[15px] text-[rgba(220,205,215,.6)] leading-[1.9] mb-10 max-w-[440px] max-lg:mx-auto">
+            {description}
+          </p>
+        )}
+
+        {/* Scroll hint */}
+        <div class="flex items-center gap-3 text-gold/40 max-lg:justify-center">
+          <div class="w-px h-8 bg-gold/30" />
+          <span class="font-body text-[10px] font-semibold tracking-[2px] uppercase">Scroll to explore</span>
+        </div>
+      </div>
+
+      {/* Right — mascot illustration */}
+      {imageKey && (
+        <div class="flex items-end max-lg:order-first max-lg:justify-center">
+          <div class="relative">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(201,151,62,.12)_0%,transparent_60%)] blur-[40px] scale-110" />
+            <img
+              src={imgUrl(imageKey)}
+              alt="About us — our story and mission"
+              class="relative z-1 h-auto max-h-110 w-auto max-w-full object-contain drop-shadow-[0_20px_60px_rgba(0,0,0,.4)] max-md:max-h-80"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+
+  {/* Gold accent line */}
+  <div class="h-0.5 bg-[linear-gradient(90deg,transparent,#C9973E,#D4772C,#C9973E,transparent)] opacity-25" />
+</section>

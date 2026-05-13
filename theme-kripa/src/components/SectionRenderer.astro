@@ -1,0 +1,69 @@
+---
+import BuyAgain from "../sections/BuyAgain.astro";
+import HeroSlider from "../sections/HeroSlider.astro";
+import ProductGrid from "../sections/ProductGrid.astro";
+import ProductRibbon from "../sections/ProductRibbon.astro";
+import ProductShowcase from "../sections/ProductShowcase.astro";
+import ProductSlider from "../sections/ProductSlider.astro";
+import ShopByCategory from "../sections/ShopByCategory.astro";
+import SignatureCollection from "../sections/SignatureCollection.astro";
+import VideoReels from "../sections/VideoReels.astro";
+import WelcomeGreeting from "../sections/WelcomeGreeting.astro";
+import WhereToUse from "../sections/WhereToUse.astro";
+import AboutHero from "../sections/AboutHero.astro";
+import AboutStory from "../sections/AboutStory.astro";
+import AboutPillars from "../sections/AboutPillars.astro";
+import AboutOfferings from "../sections/AboutOfferings.astro";
+import AboutBeyond from "../sections/AboutBeyond.astro";
+import AboutBeliefs from "../sections/AboutBeliefs.astro";
+import AboutBusinessInfo from "../sections/AboutBusinessInfo.astro";
+import PolicyContent from "../sections/PolicyContent.astro";
+import TrustBadges from "../sections/TrustBadges.astro";
+import ContactHero from "../sections/ContactHero.astro";
+import ContactInfo from "../sections/ContactInfo.astro";
+
+export interface SectionGlobals {
+  logoUrl?: string;
+}
+
+interface Props {
+  section: {
+    type: string;
+    config: Record<string, unknown>;
+    resolvedData: unknown;
+  };
+  globals?: SectionGlobals;
+}
+
+const { section, globals = {} } = Astro.props;
+const { config } = section;
+
+const components: Record<string, any> = {
+  buy_again: BuyAgain,
+  hero_slider: HeroSlider,
+  product_grid: ProductGrid,
+  product_ribbon: ProductRibbon,
+  product_showcase: ProductShowcase,
+  product_slider: ProductSlider,
+  category_scroller: ShopByCategory,
+  collection_showcase: SignatureCollection,
+  video_reels: VideoReels,
+  brand_intro: WelcomeGreeting,
+  feature_cards: WhereToUse,
+  about_hero: AboutHero,
+  about_story: AboutStory,
+  about_pillars: AboutPillars,
+  about_offerings: AboutOfferings,
+  about_beyond: AboutBeyond,
+  about_beliefs: AboutBeliefs,
+  about_business_info: AboutBusinessInfo,
+  policy_content: PolicyContent,
+  trust_badges: TrustBadges,
+  contact_hero: ContactHero,
+  contact_info: ContactInfo,
+};
+
+const Component = components[section.type];
+---
+
+{Component && <Component config={config} data={section.resolvedData} globals={globals} />}

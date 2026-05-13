@@ -1,0 +1,44 @@
+---
+import type { ProductWithDetails } from "../types";
+import ProductCard from "../components/ProductCard.astro";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: unknown;
+}
+
+const { config, data } = Astro.props;
+const title = (config.title as string) || "All Products";
+const subtitle = (config.subtitle as string) || "";
+const viewAllLink = (config.viewAllLink as string) || "";
+const products = (data ?? []) as ProductWithDetails[];
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+---
+
+{products.length > 0 && (
+  <section class="py-18 max-lg:py-8 bg-snow-petal">
+    <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      <div class="flex items-end justify-between mb-10 max-lg:mb-5 flex-wrap gap-2 max-lg:flex-col max-lg:items-start max-lg:gap-1">
+        <div>
+          {subtitle && (
+            <span class="font-hindi text-xl max-lg:text-base font-semibold text-orchid block mb-1">{subtitle}</span>
+          )}
+          <h2 class="font-display text-[34px] max-lg:text-[26px] font-bold text-deep-plum m-0">{title}</h2>
+        </div>
+        {viewAllLink && (
+          <a href={viewAllLink} class="font-body text-[13px] max-lg:text-[12px] font-semibold text-saffron no-underline flex items-center gap-1.5">
+            View All
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+        )}
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-5">
+        {products.map((p) => (
+          <ProductCard product={p} variant="grid" r2Url={r2Url} />
+        ))}
+      </div>
+    </div>
+  </section>
+)}

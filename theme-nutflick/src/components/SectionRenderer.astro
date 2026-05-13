@@ -1,0 +1,57 @@
+---
+import HeroAlmanac from "../sections/HeroAlmanac.astro";
+import MarqueeStrip from "../sections/MarqueeStrip.astro";
+import HarvestGrid from "../sections/HarvestGrid.astro";
+import Categories from "../sections/Categories.astro";
+import VideoReels from "../sections/VideoReels.astro";
+import RecipeCollection from "../sections/RecipeCollection.astro";
+import Postcards from "../sections/Postcards.astro";
+import BuyAgain from "../sections/BuyAgain.astro";
+import ContactHero from "../sections/ContactHero.astro";
+import ContactDispatch from "../sections/ContactDispatch.astro";
+import AboutDateline from "../sections/AboutDateline.astro";
+import AboutChronicle from "../sections/AboutChronicle.astro";
+import AboutLedger from "../sections/AboutLedger.astro";
+import AboutPillars from "../sections/AboutPillars.astro";
+import AboutAlmanacInfo from "../sections/AboutAlmanacInfo.astro";
+import PolicyAlmanac from "../sections/PolicyAlmanac.astro";
+
+export interface SectionGlobals {
+  logoUrl?: string;
+}
+
+interface Props {
+  section: {
+    type: string;
+    config: Record<string, unknown>;
+    resolvedData: unknown;
+  };
+  globals?: SectionGlobals;
+}
+
+const { section, globals = {} } = Astro.props;
+const { config, resolvedData } = section;
+
+const components: Record<string, any> = {
+  hero_almanac: HeroAlmanac,
+  marquee_strip: MarqueeStrip,
+  harvest_grid: HarvestGrid,
+  categories: Categories,
+  video_reels: VideoReels,
+  recipe_collection: RecipeCollection,
+  postcards: Postcards,
+  buy_again: BuyAgain,
+  contact_hero: ContactHero,
+  contact_dispatch: ContactDispatch,
+  about_dateline: AboutDateline,
+  about_chronicle: AboutChronicle,
+  about_ledger: AboutLedger,
+  about_pillars: AboutPillars,
+  about_almanac_info: AboutAlmanacInfo,
+  policy_almanac: PolicyAlmanac,
+};
+
+const Component = components[section.type];
+---
+
+{Component && <Component config={config} data={resolvedData} globals={globals} />}

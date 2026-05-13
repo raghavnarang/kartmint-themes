@@ -1,0 +1,124 @@
+---
+interface UseCaseItem {
+  title: string;
+  description: string;
+  icon: string;
+  color: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const tagLabel = (config.tagLabel as string) || "Where To Use";
+const title = (config.title as string) || "";
+const titleAccent = (config.titleAccent as string) || "";
+const hindi = (config.hindi as string) || "";
+const description = (config.description as string) || "";
+const imageTopLeft = (config.imageTopLeft as string) || "";
+const imageBottomLeft = (config.imageBottomLeft as string) || "";
+const imageTopRight = (config.imageTopRight as string) || "";
+const imageBottomRight = (config.imageBottomRight as string) || "";
+const useCases = (config.useCases as UseCaseItem[] | undefined) ?? [];
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+
+const iconMap: Record<string, string> = {
+  heart: "M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z",
+  gift: "M20 12v10H4V12 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z",
+  temple: "M3 21h18 M5 21V7l7-4 7 4v14 M9 21v-6h6v6",
+  sun: "M12 2v4 M12 18v4 M4.93 4.93l2.83 2.83 M16.24 16.24l2.83 2.83 M2 12h4 M18 12h4",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+};
+
+const colorClasses: Record<string, { bg: string; text: string }> = {
+  orchid: { bg: "bg-orchid/10", text: "text-orchid" },
+  saffron: { bg: "bg-saffron/10", text: "text-saffron" },
+  gold: { bg: "bg-gold/10", text: "text-gold" },
+};
+
+const images = [
+  { key: imageTopLeft, aspect: "aspect-[3/4]" },
+  { key: imageBottomLeft, aspect: "aspect-square" },
+  { key: imageTopRight, aspect: "aspect-square" },
+  { key: imageBottomRight, aspect: "aspect-[3/4]" },
+];
+const hasImages = images.some(img => img.key);
+---
+
+<section class="max-w-[1280px] mx-auto py-22 px-12 flex gap-16 items-start flex-wrap max-lg:flex-col max-lg:gap-10 max-lg:py-12 max-lg:px-6">
+  {/* Left — staggered bento grid */}
+  {hasImages && (
+    <div class="w-full flex-[1_1_440px] grid grid-cols-2 gap-4">
+      <div class="flex flex-col gap-4">
+        {images[0].key && (
+          <div class="rounded-2xl overflow-hidden aspect-[3/4]">
+            <img src={imgUrl(images[0].key)} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+          </div>
+        )}
+        {images[1].key && (
+          <div class="rounded-2xl overflow-hidden aspect-square">
+            <img src={imgUrl(images[1].key)} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+          </div>
+        )}
+      </div>
+      <div class="flex flex-col gap-4 pt-8">
+        {images[2].key && (
+          <div class="rounded-2xl overflow-hidden aspect-square">
+            <img src={imgUrl(images[2].key)} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+          </div>
+        )}
+        {images[3].key && (
+          <div class="rounded-2xl overflow-hidden aspect-[3/4]">
+            <img src={imgUrl(images[3].key)} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+
+  {/* Right — text + use-case cards */}
+  <div class="w-full flex-[1_1_420px]">
+    {tagLabel && (
+      <span class="font-body text-[11px] font-bold tracking-[2.5px] uppercase text-orchid">{tagLabel}</span>
+    )}
+    {(title || titleAccent) && (
+      <h2 class="font-display text-[38px] font-bold text-deep-plum mt-3.5 mb-2 leading-[1.15] max-md:text-[28px]">
+        {title}{" "}
+        {titleAccent && <span class="italic text-mauve">{titleAccent}</span>}
+      </h2>
+    )}
+    {hindi && (
+      <h3 class="font-hindi text-xl font-semibold text-orchid mb-5">
+        {hindi}
+      </h3>
+    )}
+    {description && (
+      <p class="font-body text-[15px] text-mahak-slate leading-[1.8] mb-8">
+        {description}
+      </p>
+    )}
+
+    {useCases.length > 0 && (
+      <div class="flex flex-col gap-3">
+        {useCases.map((item) => {
+          const iconPath = iconMap[item.icon] || iconMap.heart;
+          const colors = colorClasses[item.color] || colorClasses.orchid;
+          return (
+            <div class="flex gap-4 py-3.5 px-[18px] rounded-[14px] bg-white border border-cloud items-start">
+              <div class={`w-[38px] h-[38px] rounded-[10px] flex items-center justify-center shrink-0 ${colors.bg} ${colors.text}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d={iconPath} /></svg>
+              </div>
+              <div>
+                <span class="font-body text-[13px] font-bold text-deep-plum block mb-0.5">{item.title}</span>
+                <span class="font-body text-xs text-dusty leading-relaxed">{item.description}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </div>
+</section>

@@ -1,0 +1,24 @@
+{
+  "name": "@kartmint/theme-nutflick",
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@kartmint/db": "workspace:*",
+    "@kartmint/storefront-kit": "workspace:*",
+    "@kartmint/theme-contracts": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^5.0.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.2"
+  }
+}

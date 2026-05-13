@@ -1,0 +1,220 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails, BlogPost } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BlogProductEmbed from "../components/BlogProductEmbed.astro";
+
+interface Props {
+  post: BlogPost;
+  embeddedProducts: Map<string, ProductWithDetails>;
+  r2Url: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  post,
+  embeddedProducts,
+  r2Url,
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+function formatDateLong(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+function formatDateMono(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+}
+
+function italicizeLast(title: string): string {
+  return title.replace(/(\w+)(\W*)$/, "<em>$1</em>$2");
+}
+
+// Folio number — derived from post id so the same entry always carries the
+// same N°. Modulo keeps it short and almanac-friendly (1–99).
+const folio = ((post.id % 99) + 1).toString().padStart(2, "0");
+
+// Color tone for hero frame — varies per post for visual rhythm in the archive.
+const tones = ["cream", "terra", "forest", "saffron"] as const;
+const heroToneIdx = post.id % tones.length;
+const heroTone = tones[heroToneIdx];
+
+// Split body at product embed markers and render inline product cards.
+type BodyPart = { type: "html"; content: string } | { type: "product"; slug: string };
+function renderBody(body: string | null): BodyPart[] {
+  if (!body) return [];
+  const parts: BodyPart[] = [];
+  const regex = /<div[^>]*data-product-embed="([^"]+)"[^>]*><\/div>/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(body)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "html", content: body.slice(lastIndex, match.index) });
+    }
+    parts.push({ type: "product", slug: match[1] });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < body.length) {
+    parts.push({ type: "html", content: body.slice(lastIndex) });
+  }
+  return parts;
+}
+
+const bodyParts = renderBody(post.body);
+
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: post.title,
+  description: post.seoDescription || post.excerpt || "",
+  ...(post.featuredImageKey ? { image: `${r2Url}/${post.featuredImageKey}` } : {}),
+  ...(post.authorName ? { author: { "@type": "Person", name: post.authorName } } : {}),
+  datePublished: post.publishedAt || post.createdAt || undefined,
+  dateModified: post.updatedAt || post.publishedAt || undefined,
+});
+
+const stampMonth = (() => {
+  const d = post.publishedAt || post.createdAt;
+  if (!d) return "";
+  return new Date(d).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
+})();
+---
+
+<BaseLayout
+  title={post.seoTitle || post.title}
+  description={post.seoDescription || post.excerpt || undefined}
+  ogType="article"
+  ogImage={post.featuredImageKey ? `${r2Url}/${post.featuredImageKey}` : undefined}
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <div class="almanac-bar">
+    <div class="container almanac-bar__row">
+      <span><span class="almanac-bar__title">— Field Almanac</span> <span class="almanac-bar__sep">·</span> Field Notes <em>N°{folio}</em></span>
+      <span>{formatDateMono(post.publishedAt)}{post.authorName ? " · By " + post.authorName.toUpperCase() : ""}</span>
+    </div>
+  </div>
+
+  <article class="entry">
+    <div class="container container--narrow">
+      <nav class="entry__bread" aria-label="Breadcrumb">
+        <a href="/">Almanac</a>
+        <span class="sep">/</span>
+        <a href="/blog">Field Notes</a>
+        <span class="sep">/</span>
+        <span class="here">N°{folio}</span>
+      </nav>
+
+      <div class="entry__masthead">
+        <span>— Field Notes / Entry N°{folio}</span>
+        <span class="vol">Vol. <em>{folio}</em></span>
+      </div>
+
+      <h1 class="entry__title" set:html={italicizeLast(post.title)} />
+
+      {post.excerpt && (
+        <p class="entry__lead">
+          <span class="dash">—</span>
+          <span>{post.excerpt}</span>
+        </p>
+      )}
+
+      <div class="entry__meta">
+        {post.authorName && (
+          <div class="entry__meta-cell">
+            <span>Filed by</span>
+            <strong>{post.authorName}</strong>
+          </div>
+        )}
+        {post.publishedAt && (
+          <div class="entry__meta-cell">
+            <span>Filed on</span>
+            <strong>{formatDateLong(post.publishedAt)}</strong>
+          </div>
+        )}
+        {post.tags && post.tags.length > 0 && (
+          <div class="entry__tags">
+            {post.tags.map((tag) => (
+              <span class="entry__tag">{tag}</span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {post.featuredImageKey && (
+        <div class={`entry__hero entry__hero--${heroTone}`}>
+          <img src={`${r2Url}/${post.featuredImageKey}`} alt={post.title} loading="eager" decoding="async" />
+          <span class="entry__hero-stamp">
+            <span>— filed —</span>
+            <em>N°{folio}</em>
+            <span>— {stampMonth || "almanac"} —</span>
+          </span>
+        </div>
+      )}
+
+      <div class="entry__body">
+        {bodyParts.map((part) => {
+          if (part.type === "html") {
+            return <Fragment set:html={part.content} />;
+          }
+          const product = embeddedProducts.get(part.slug);
+          if (product) {
+            return <BlogProductEmbed product={product} r2Url={r2Url} />;
+          }
+          return null;
+        })}
+      </div>
+
+      <footer class="entry__sig">
+        {post.authorName ? (
+          <div class="entry__sig-author">
+            <span>— Filed by</span>
+            {post.authorName}.
+          </div>
+        ) : (
+          <div class="entry__sig-author">
+            <span>— Filed in the</span>
+            almanac.
+          </div>
+        )}
+        <a href="/blog" class="entry__sig-back">
+          <em>←</em>
+          Back to almanac
+        </a>
+      </footer>
+
+      <div class="entry__giant" aria-hidden="true">
+        <em>Nutflick.</em>
+      </div>
+    </div>
+  </article>
+
+  <script is:inline type="application/ld+json" set:html={jsonLd} />
+</BaseLayout>

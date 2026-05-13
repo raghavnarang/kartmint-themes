@@ -1,0 +1,590 @@
+---
+import type { ProductWithDetails } from "../types";
+import { ICON_MAP } from "../icons";
+
+/* ── Theme presets ── */
+interface ThemePreset {
+  gradient: string;
+  glowA: string;
+  glowB: string;
+  accentGradient: string;
+  tagColor: string;
+  bottomLine: string;
+}
+
+const THEMES: Record<string, ThemePreset> = {
+  plum: {
+    gradient: "linear-gradient(135deg, #1A0E18 0%, #3D1F3A 35%, #2A1528 65%, #2E1D2C 100%)",
+    glowA: "rgba(201,151,62,.12)", glowB: "rgba(155,77,130,.1)",
+    accentGradient: "linear-gradient(135deg, #C9973E, #D4772C, #C9973E)",
+    tagColor: "#C9973E",
+    bottomLine: "linear-gradient(90deg, transparent, #C9973E, #D4772C, #C9973E, transparent)",
+  },
+  teal: {
+    gradient: "linear-gradient(135deg, #0A1A1A 0%, #0F2E2A 30%, #1A4A3E 60%, #0D2420 100%)",
+    glowA: "rgba(74,200,160,.1)", glowB: "rgba(201,151,62,.08)",
+    accentGradient: "linear-gradient(135deg, #2DD4A8, #0FA87A, #2DD4A8)",
+    tagColor: "#2DD4A8",
+    bottomLine: "linear-gradient(90deg, transparent, #2DD4A8, #0FA87A, #2DD4A8, transparent)",
+  },
+  amber: {
+    gradient: "linear-gradient(160deg, #1A0E08 0%, #2E1A0A 25%, #4A2A10 50%, #2E1A0A 75%, #1A0E08 100%)",
+    glowA: "rgba(201,151,62,.15)", glowB: "rgba(212,119,44,.1)",
+    accentGradient: "linear-gradient(135deg, #C9973E, #E8B84A, #C9973E)",
+    tagColor: "#E8B84A",
+    bottomLine: "linear-gradient(90deg, transparent, #E8B84A, #C9973E, #E8B84A, transparent)",
+  },
+  burgundy: {
+    gradient: "linear-gradient(135deg, #1A0A0F 0%, #3A1525 35%, #5C1D3A 55%, #2E1020 100%)",
+    glowA: "rgba(200,80,120,.1)", glowB: "rgba(201,151,62,.08)",
+    accentGradient: "linear-gradient(135deg, #E85D8A, #C9426A, #E85D8A)",
+    tagColor: "#E85D8A",
+    bottomLine: "linear-gradient(90deg, transparent, #E85D8A, #C9426A, #E85D8A, transparent)",
+  },
+  indigo: {
+    gradient: "linear-gradient(135deg, #0A0E1A 0%, #151D3A 30%, #1E2D5C 55%, #121828 100%)",
+    glowA: "rgba(100,140,255,.1)", glowB: "rgba(201,151,62,.06)",
+    accentGradient: "linear-gradient(135deg, #7B9EFF, #5472D4, #7B9EFF)",
+    tagColor: "#7B9EFF",
+    bottomLine: "linear-gradient(90deg, transparent, #7B9EFF, #5472D4, #7B9EFF, transparent)",
+  },
+};
+
+const FALLBACK_THEME = THEMES.plum;
+
+/* ── Config types ── */
+interface ProductRef { productId: number; variantId: number; }
+
+interface SlideConfig {
+  layout: "product-right" | "product-left" | "centered";
+  theme: string;
+  product?: ProductRef;
+  tag?: string;
+  hindi?: string;
+  titleOverride?: string;
+  titleAccent?: string;
+  subtitle?: string;
+  descOverride?: string;
+  imageOverride?: string;
+  cta: string;
+  ctaLink?: string;
+  ctaSecondary?: string;
+  ctaSecondaryLink?: string;
+  collectionProducts?: { product: ProductRef; titleOverride?: string }[];
+}
+
+interface Props {
+  config: Record<string, unknown>;
+  data: unknown;
+}
+
+const { config, data } = Astro.props;
+const slides = (config.slides ?? []) as SlideConfig[];
+const autoplayInterval = (config.autoplayInterval ?? 10000) as number;
+const uspItems = (config.uspItems ?? []) as { icon: string; text: string }[];
+const products = (data ?? []) as ProductWithDetails[];
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const sliderId = `hero-slider-${crypto.randomUUID().slice(0, 8)}`;
+
+/* ── Helpers ── */
+const productMap = new Map(products.map(p => [p.id, p]));
+
+function imgUrl(key: string) {
+  return `${r2Url}/${key}`;
+}
+
+function getProduct(ref?: ProductRef) {
+  if (!ref?.productId) return null;
+  return productMap.get(ref.productId) ?? null;
+}
+
+function getVariant(product: ProductWithDetails, ref: ProductRef) {
+  return product.variants.find(v => v.id === ref.variantId) ?? product.variants[0] ?? null;
+}
+
+function formatPrice(paise: number) {
+  return Math.round(paise / 100).toString();
+}
+
+function discount(price: number, mrp: number) {
+  if (!mrp || mrp <= price) return null;
+  return Math.round(((mrp - price) / mrp) * 100).toString();
+}
+
+/* ── Resolve each slide ── */
+interface ResolvedSlide {
+  layout: string;
+  t: ThemePreset;
+  tag: string;
+  hindi: string;
+  title: string;
+  titleAccent: string;
+  subtitle: string;
+  desc: string;
+  price: string;
+  mrp: string;
+  discountPct: string | null;
+  imgSrc: string;
+  ctaText: string;
+  ctaHref: string;
+  ctaSecondaryText: string;
+  ctaSecondaryHref: string;
+  collectionItems: { imgSrc: string; name: string; href: string }[];
+}
+
+const resolved: ResolvedSlide[] = slides.map(slide => {
+  const t = THEMES[slide.theme] ?? FALLBACK_THEME;
+  const product = getProduct(slide.product);
+  const variant = product && slide.product ? getVariant(product, slide.product) : null;
+  const primaryImage = product?.images?.[0]?.imageKey;
+
+  const title = slide.titleOverride || product?.name || "";
+  const desc = slide.descOverride || product?.shortDesc || "";
+  const imgSrc = slide.imageOverride
+    ? imgUrl(slide.imageOverride)
+    : primaryImage
+      ? imgUrl(primaryImage)
+      : "";
+
+  const priceVal = variant ? formatPrice(variant.price) : "";
+  const mrpVal = variant?.mrp ? formatPrice(variant.mrp) : "";
+  const discountPct = variant?.mrp ? discount(variant.price, variant.mrp) : null;
+
+  const productSlug = product?.slug || "";
+  const ctaHref = slide.ctaLink || (productSlug ? `/products/${productSlug}` : "#");
+
+  // Collection items
+  const collectionItems = (slide.collectionProducts ?? []).map((cp: { product: ProductRef; titleOverride?: string }) => {
+    const p = getProduct(cp.product);
+    if (!p) return null;
+    const colImg = p.images?.[0]?.imageKey;
+    return {
+      imgSrc: colImg ? imgUrl(colImg) : "",
+      name: cp.titleOverride || p.name,
+      href: `/products/${p.slug}`,
+    };
+  }).filter(Boolean) as { imgSrc: string; name: string; href: string }[];
+
+  return {
+    layout: slide.layout,
+    t,
+    tag: slide.tag || "",
+    hindi: slide.hindi || "",
+    title,
+    titleAccent: slide.titleAccent || "",
+    subtitle: slide.subtitle || "",
+    desc,
+    price: priceVal,
+    mrp: mrpVal,
+    discountPct,
+    imgSrc,
+    ctaText: slide.cta || "Shop Now",
+    ctaHref,
+    ctaSecondaryText: slide.ctaSecondary || "",
+    ctaSecondaryHref: slide.ctaSecondaryLink || "#",
+    collectionItems,
+  };
+});
+
+// Data for client-side JS — only theme visuals
+const clientSlideData = resolved.map(s => ({
+  gradient: s.t.gradient,
+  glowA: s.t.glowA,
+  glowB: s.t.glowB,
+  tagColor: s.t.tagColor,
+  bottomLine: s.t.bottomLine,
+}));
+---
+
+{resolved.length > 0 && (<>
+  <section
+    id={sliderId}
+    class="relative overflow-hidden min-h-[780px] max-lg:min-h-0 max-md:min-h-svh max-md:flex max-md:flex-col pt-[96px] max-md:pt-[72px] -mt-26 max-md:-mt-[70px]"
+    data-autoplay-interval={autoplayInterval}
+    data-slide-count={resolved.length}
+    style={`background: ${resolved[0].t.gradient}`}
+  >
+    {/* Background gradient layer */}
+    <div class="hero-bg absolute inset-0 transition-opacity duration-700" style={`background: ${resolved[0].t.gradient}`} />
+
+    {/* Ambient glows */}
+    <div
+      class="hero-glow-a absolute top-[5%] left-[20%] w-[400px] h-[400px] rounded-full blur-[60px] animate-glow-pulse transition-all duration-700"
+      style={`background: radial-gradient(circle, ${resolved[0].t.glowA} 0%, transparent 70%)`}
+    />
+    <div
+      class="hero-glow-b absolute -bottom-[15%] right-[15%] w-[350px] h-[350px] rounded-full blur-[50px] animate-glow-pulse-delayed transition-all duration-700"
+      style={`background: radial-gradient(circle, ${resolved[0].t.glowB} 0%, transparent 70%)`}
+    />
+
+    {/* Decorative circles */}
+    <div class="absolute top-[15%] right-[10%] w-[250px] h-[250px] rounded-full border border-white/[.03]" />
+    <div class="absolute bottom-[10%] left-[5%] w-[180px] h-[180px] rounded-full border border-white/[.04]" />
+
+    {/* Slide content */}
+    <div class="relative z-[2] max-w-[1280px] mx-auto min-h-[680px] max-lg:min-h-0 max-md:flex-1 max-md:grid max-md:grid-rows-[1fr]">
+      {resolved.map((slide, i) => {
+        const isFirst = i === 0;
+        const { t } = slide;
+
+        if (slide.layout === "centered") {
+          return (
+            <div
+              data-slide={i}
+              class={`hero-slide absolute inset-0 flex flex-col items-center justify-center text-center pt-10 pb-14 px-12 max-lg:px-6 max-lg:pt-14 max-lg:pb-8 max-lg:relative max-lg:min-h-[calc(100svh-120px)] max-[680px]:min-h-0 max-md:[grid-area:1/1] max-md:flex! ${isFirst ? "hero-slide-enter" : "opacity-0 pointer-events-none max-lg:hidden"}`}
+            >
+              {/* Tag */}
+              {slide.tag && (
+                <div class="inline-flex items-center gap-2.5 mb-6 max-md:mb-3">
+                  <div class="w-10 h-px opacity-60" style={`background: ${t.tagColor}`} />
+                  <span class="font-body text-[11px] font-bold tracking-[3px] uppercase" style={`color: ${t.tagColor}`}>{slide.tag}</span>
+                  <div class="w-10 h-px opacity-60" style={`background: ${t.tagColor}`} />
+                </div>
+              )}
+
+              {slide.hindi && (
+                <h2 class="font-hindi text-[24px] font-bold text-rose-blush mb-2 leading-tight opacity-85 max-md:text-[18px]">
+                  {slide.hindi}
+                </h2>
+              )}
+
+              <h1 class="font-display text-[56px] font-black text-snow-petal mb-4 max-md:mb-2 leading-[1.05] -tracking-[1px] max-lg:text-[40px] max-md:text-[32px] max-[480px]:text-[26px]">
+                {slide.title}{" "}
+                {slide.titleAccent && (
+                  <span class="bg-clip-text text-transparent animate-shimmer bg-[length:200%_auto]" style={`background-image: ${t.accentGradient}`}>{slide.titleAccent}</span>
+                )}
+              </h1>
+
+              {slide.subtitle && (
+                <p class="font-heading text-xl font-medium text-rose-blush mb-10 leading-relaxed italic max-w-[500px] max-md:text-base max-md:mb-3">
+                  {slide.subtitle}
+                </p>
+              )}
+
+              {/* Collection grid */}
+              {slide.collectionItems.length > 0 && (
+                <div class="flex flex-wrap justify-center gap-6 max-md:gap-3 max-[480px]:gap-2 mb-10 max-md:mb-3 max-w-205 max-md:max-w-85 mx-auto">
+                  {slide.collectionItems.map((item) => (
+                    <a href={item.href} class="group/col cursor-pointer text-center shrink-0 w-27.5 max-md:w-25 max-[480px]:w-20">
+                      <div class="w-full h-27.5 max-md:h-25 max-[480px]:h-20 rounded-2xl overflow-hidden border-2 border-white/8 group-hover/col:border-gold/40 transition-all duration-300 group-hover/col:scale-105">
+                        {item.imgSrc && <img src={item.imgSrc} alt={item.name} class="w-full h-full object-cover" loading="lazy" decoding="async" />}
+                      </div>
+                      <span class="font-body text-[11px] text-rose-blush/60 mt-1.5 block group-hover/col:text-gold transition-colors font-semibold line-clamp-2">{item.name}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <a
+                href={slide.ctaHref}
+                class="font-body text-[15px] max-md:text-[13px] font-bold py-4 px-12 max-md:py-3 max-md:px-8 rounded-xl text-white border-none cursor-pointer tracking-[.5px] inline-flex items-center gap-2 active:scale-[0.97] transition-transform"
+                style={`background: ${t.accentGradient}; box-shadow: 0 4px 20px ${t.tagColor}40`}
+              >
+                {slide.ctaText}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </a>
+            </div>
+          );
+        }
+
+        /* ── product-right or product-left ── */
+        const imgOnLeft = slide.layout === "product-right";
+        return (
+          <div
+            data-slide={i}
+            class={`hero-slide absolute inset-0 flex items-center justify-center py-10 pb-14 px-12 max-lg:px-6 max-lg:pt-14 max-lg:pb-8 max-md:pt-8 max-md:pb-4 max-lg:relative max-lg:min-h-[calc(100svh-120px)] max-[680px]:min-h-0 max-md:[grid-area:1/1] max-md:flex! ${isFirst ? "hero-slide-enter" : "opacity-0 pointer-events-none max-lg:hidden"}`}
+          >
+            <div class={`max-w-[1080px] w-full mx-auto flex items-center justify-center gap-16 max-lg:flex-col max-lg:gap-8 max-md:gap-4 max-lg:text-center ${imgOnLeft ? "" : "flex-row-reverse"}`}>
+              {/* Product image */}
+              {slide.imgSrc && (
+                <div class="hero-img shrink-0 relative max-lg:order-[-1] w-115 h-150 max-lg:w-85 max-lg:h-110 max-md:w-80 max-md:h-80 max-[480px]:w-72 max-[480px]:h-72 flex items-center justify-center">
+                  <div
+                    class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 max-lg:w-60 h-130 max-lg:h-90 rounded-[40%] blur-[30px] transition-all duration-700"
+                    style={`background: radial-gradient(ellipse, ${t.tagColor}30 0%, ${t.tagColor}08 50%, transparent 75%)`}
+                  />
+                  <img
+                    src={slide.imgSrc}
+                    alt={slide.title}
+                    class="max-w-full max-h-full object-contain relative z-[1] animate-float transition-all duration-500"
+                    style={`filter: drop-shadow(0 0 30px ${t.tagColor}25)`}
+                    loading={isFirst ? "eager" : "lazy"}
+                    decoding="async"
+                  />
+                </div>
+              )}
+
+              {/* Text */}
+              <div class={`flex-1 max-w-[540px] max-lg:max-w-full ${imgOnLeft ? "" : "text-right max-lg:text-center"}`}>
+                {slide.tag && (
+                  <>
+                    <div class={`inline-flex items-center gap-2.5 mb-5 max-lg:justify-center max-md:hidden ${imgOnLeft ? "" : "float-right max-lg:float-none"}`}>
+                      <div class="w-8 h-px opacity-70" style={`background: ${t.tagColor}`} />
+                      <span class="font-body text-[11px] font-bold tracking-[3px] uppercase" style={`color: ${t.tagColor}`}>{slide.tag}</span>
+                      <div class="w-8 h-px opacity-70" style={`background: ${t.tagColor}`} />
+                    </div>
+                    <div class="clear-both" />
+                  </>
+                )}
+
+                {slide.hindi && (
+                  <h2 class="font-hindi text-[28px] font-bold text-rose-blush mb-2 leading-tight opacity-85 max-md:text-[20px] max-md:mb-1">
+                    {slide.hindi}
+                  </h2>
+                )}
+
+                <h1 class="font-display text-[56px] font-black text-snow-petal mb-5 leading-[1.05] -tracking-[1px] max-lg:text-[40px] max-md:text-[32px] max-md:mb-3 max-[480px]:text-[28px]">
+                  {slide.title}{" "}
+                  {slide.titleAccent && (
+                    <span class="bg-clip-text text-transparent animate-shimmer bg-[length:200%_auto]" style={`background-image: ${t.accentGradient}`}>{slide.titleAccent}</span>
+                  )}
+                </h1>
+
+                {slide.subtitle && (
+                  <p class={`font-heading text-xl font-medium text-rose-blush mb-3 leading-relaxed italic max-w-[420px] max-lg:max-w-full max-lg:mx-auto max-md:text-base max-md:mb-2 ${imgOnLeft ? "" : "ml-auto max-lg:ml-0"}`}>
+                    {slide.subtitle}
+                  </p>
+                )}
+                {slide.desc && (
+                  <p class={`font-body text-sm text-[rgba(220,205,215,.85)] mb-8 leading-[1.7] max-w-[400px] max-lg:max-w-full max-lg:mx-auto max-md:hidden ${imgOnLeft ? "" : "ml-auto max-lg:ml-0"}`}>
+                    {slide.desc}
+                  </p>
+                )}
+
+                <div class={`flex items-center gap-6 flex-wrap max-lg:justify-center max-md:flex-col max-md:gap-3 max-md:mt-5 max-md:w-full ${imgOnLeft ? "" : "justify-end max-lg:justify-center"}`}>
+                  {slide.price && (
+                    <div class="flex items-center gap-2.5 max-md:mb-1">
+                      {slide.mrp && <span class="font-body text-[15px] text-rose-blush/50 line-through">₹{slide.mrp}</span>}
+                      <span class="font-body text-[32px] font-bold text-snow-petal max-[480px]:text-[26px]">₹{slide.price}</span>
+                      {slide.discountPct && <span class="font-body text-[10px] font-bold text-success bg-success/15 px-2 py-0.5 rounded-md ml-1">{slide.discountPct}% off</span>}
+                    </div>
+                  )}
+                  <div class="flex gap-3 max-md:w-full">
+                    <a
+                      href={slide.ctaHref}
+                      class="font-body text-[15px] max-md:text-[13px] font-bold py-4 px-10 max-md:py-3.5 max-md:px-0 rounded-xl text-white border-none cursor-pointer tracking-[.5px] flex items-center justify-center gap-2 whitespace-nowrap max-md:flex-1 active:scale-[0.97] transition-transform"
+                      style={`background: ${t.accentGradient}; box-shadow: 0 4px 16px ${t.tagColor}40`}
+                    >
+                      {slide.ctaText}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </a>
+                    {slide.ctaSecondaryText && (
+                      <a
+                        href={slide.ctaSecondaryHref}
+                        class="font-body text-[13px] max-md:text-[12px] font-semibold py-3.5 px-7 max-md:py-3.5 max-md:px-0 rounded-xl bg-[rgba(245,214,232,.08)] text-rose-blush border-[1.5px] border-[rgba(245,214,232,.15)] cursor-pointer tracking-[.3px] whitespace-nowrap max-md:flex-1 active:scale-[0.97] transition-transform inline-flex items-center justify-center"
+                      >
+                        {slide.ctaSecondaryText}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+
+    {/* Navigation dots */}
+    {resolved.length > 1 && (
+      <div class="hero-dots absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 max-lg:relative max-lg:bottom-auto max-lg:left-auto max-lg:translate-x-0 max-lg:justify-center max-lg:py-5">
+        {resolved.map((slide, i) => (
+          <button
+            type="button"
+            data-dot={i}
+            class={`hero-dot border-none cursor-pointer rounded-full transition-all duration-400 ${i === 0 ? "w-8 h-2.5" : "w-2.5 h-2.5 hover:scale-125"}`}
+            style={`background: ${i === 0 ? slide.t.tagColor : "rgba(245,214,232,.25)"}; box-shadow: ${i === 0 ? `0 0 10px ${slide.t.tagColor}50` : "none"}`}
+            aria-label={`Go to slide ${i + 1}`}
+          />
+        ))}
+      </div>
+    )}
+
+    {/* Prev / Next arrows — desktop only */}
+    {resolved.length > 1 && (
+      <>
+        <button
+          type="button"
+          class="hero-prev absolute left-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/[.07] backdrop-blur-sm border border-white/[.1] flex items-center justify-center cursor-pointer hover:bg-white/[.15] transition-all duration-200 max-lg:hidden"
+          aria-label="Previous slide"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(245,214,232,.7)" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button
+          type="button"
+          class="hero-next absolute right-5 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-white/[.07] backdrop-blur-sm border border-white/[.1] flex items-center justify-center cursor-pointer hover:bg-white/[.15] transition-all duration-200 max-lg:hidden"
+          aria-label="Next slide"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(245,214,232,.7)" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </>
+    )}
+
+    {/* Bottom accent line */}
+    <div class="hero-bottom-line absolute bottom-0 left-0 right-0 h-[3px] opacity-40 transition-all duration-700" style={`background: ${resolved[0].t.bottomLine}`} />
+
+    {/* Progress bar */}
+    {resolved.length > 1 && (
+      <div class="hero-progress-bar absolute bottom-0 left-0 h-[3px] z-10" style={`background: ${resolved[0].t.tagColor}`} />
+    )}
+  </section>
+
+  {/* ── USP / Trust Strip ── */}
+  {uspItems.length > 0 && (
+    <div class="bg-[linear-gradient(135deg,#2E1629,#4A2248,#2E1629)] overflow-hidden relative border-t border-b border-gold/10">
+      <div class="absolute left-0 top-0 bottom-0 w-20 bg-[linear-gradient(to_right,#2E1629,transparent)] z-1 pointer-events-none" />
+      <div class="absolute right-0 top-0 bottom-0 w-20 bg-[linear-gradient(to_left,#2E1629,transparent)] z-1 pointer-events-none" />
+      <div class="marquee-track animate-marquee py-4 items-center" style="animation-duration:30s">
+        {[0, 1, 2, 3].map(() =>
+          uspItems.map((item) => (
+            <span class="font-body text-[13px] font-bold text-rose-blush/90 tracking-[.3px] inline-flex items-center whitespace-nowrap shrink-0">
+              <svg width="14" height="14" viewBox="0 0 10 10" class="mx-8 opacity-60 shrink-0"><path d="M5 0L6.5 3.5L10 5L6.5 6.5L5 10L3.5 6.5L0 5L3.5 3.5Z" fill="#C9973E"/></svg>
+              <span class="text-gold/80 mr-2.5 flex items-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <Fragment set:html={ICON_MAP[item.icon] || ""} />
+                </svg>
+              </span>
+              <span class="leading-none">{item.text}</span>
+            </span>
+          ))
+        )}
+      </div>
+    </div>
+  )}
+
+  <script is:inline define:vars={{ sliderId, slides: JSON.stringify(clientSlideData) }}>
+    (function () {
+      var root = document.getElementById(sliderId);
+      if (!root) return;
+
+      var slideData = JSON.parse(slides);
+      var total = slideData.length;
+      if (total <= 1) return;
+
+      var current = 0;
+      var transitioning = false;
+      var timer = null;
+      var interval = Number(root.dataset.autoplayInterval) || 10000;
+
+      var allSlides = root.querySelectorAll(".hero-slide");
+      var dots = root.querySelectorAll(".hero-dot");
+      var bg = root.querySelector(".hero-bg");
+      var glowA = root.querySelector(".hero-glow-a");
+      var glowB = root.querySelector(".hero-glow-b");
+      var bottomLine = root.querySelector(".hero-bottom-line");
+      var progressBar = root.querySelector(".hero-progress-bar");
+
+      function updateVisuals(idx) {
+        var d = slideData[idx];
+        root.style.background = d.gradient;
+        bg.style.background = d.gradient;
+        glowA.style.background = "radial-gradient(circle, " + d.glowA + " 0%, transparent 70%)";
+        glowB.style.background = "radial-gradient(circle, " + d.glowB + " 0%, transparent 70%)";
+        bottomLine.style.background = d.bottomLine;
+
+        progressBar.style.background = d.tagColor;
+        progressBar.style.animation = "none";
+        progressBar.offsetHeight;
+        progressBar.style.animation = "heroProgress " + (interval / 1000) + "s linear both";
+      }
+
+      function updateDots(idx) {
+        dots.forEach(function (dot, i) {
+          var sd = slideData[i];
+          if (i === idx) {
+            dot.style.background = sd.tagColor;
+            dot.style.boxShadow = "0 0 10px " + sd.tagColor + "50";
+            dot.style.width = "2rem";
+            dot.style.height = "0.625rem";
+          } else {
+            dot.style.background = "rgba(245,214,232,.25)";
+            dot.style.boxShadow = "none";
+            dot.style.width = "0.625rem";
+            dot.style.height = "0.625rem";
+          }
+        });
+      }
+
+      function goTo(idx) {
+        if (transitioning || idx === current) return;
+        transitioning = true;
+
+        var next = ((idx % total) + total) % total;
+        var isMobile = window.matchMedia("(max-width: 1023px)").matches;
+
+        if (isMobile) {
+          // Mobile/tablet: instant swap (grid overlap on mobile, hidden toggle on tablet)
+          allSlides[current].classList.remove("hero-slide-enter");
+          allSlides[current].classList.add("opacity-0", "pointer-events-none", "max-lg:hidden");
+
+          current = next;
+          updateVisuals(next);
+          updateDots(next);
+
+          allSlides[next].classList.remove("hero-slide-exit", "opacity-0", "pointer-events-none", "max-lg:hidden");
+          allSlides[next].classList.add("hero-slide-enter");
+
+          setTimeout(function () { transitioning = false; }, 50);
+        } else {
+          // Desktop: crossfade with exit animation
+          allSlides[current].classList.remove("hero-slide-enter");
+          allSlides[current].classList.add("hero-slide-exit", "pointer-events-none");
+
+          setTimeout(function () {
+            current = next;
+            updateVisuals(next);
+            updateDots(next);
+
+            allSlides[next].classList.remove("hero-slide-exit", "opacity-0", "pointer-events-none", "max-lg:hidden");
+            allSlides[next].classList.add("hero-slide-enter");
+
+            setTimeout(function () { transitioning = false; }, 50);
+          }, 400);
+        }
+      }
+
+      function startAutoplay() {
+        if (timer) clearInterval(timer);
+        timer = setInterval(function () {
+          goTo((current + 1) % total);
+        }, interval);
+      }
+
+      function resetAutoplay() {
+        startAutoplay();
+      }
+
+      root.querySelector(".hero-prev").addEventListener("click", function () {
+        goTo((current - 1 + total) % total);
+        resetAutoplay();
+      });
+      root.querySelector(".hero-next").addEventListener("click", function () {
+        goTo((current + 1) % total);
+        resetAutoplay();
+      });
+
+      dots.forEach(function (dot) {
+        dot.addEventListener("click", function () {
+          goTo(Number(dot.dataset.dot));
+          resetAutoplay();
+        });
+      });
+
+      var touchStartX = 0;
+      root.addEventListener("touchstart", function (e) {
+        touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      root.addEventListener("touchend", function (e) {
+        var diff = touchStartX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 50) {
+          if (diff > 0) goTo((current + 1) % total);
+          else goTo((current - 1 + total) % total);
+          resetAutoplay();
+        }
+      });
+
+      updateVisuals(0);
+      startAutoplay();
+    })();
+  </script>
+</>)}

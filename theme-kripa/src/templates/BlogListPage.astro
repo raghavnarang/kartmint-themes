@@ -1,0 +1,135 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface BlogPost {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  featuredImageKey: string | null;
+  authorName: string | null;
+  tags: string[] | null;
+  publishedAt: string | null;
+  createdAt: string | null;
+}
+
+interface Pagination {
+  currentPage: number;
+  totalPages: number;
+  totalPosts: number;
+}
+
+interface Props {
+  posts: BlogPost[];
+  pagination: Pagination;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { posts, pagination, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+
+function formatDate(date: string | null) {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+---
+
+<BaseLayout title="Blog" description="Latest articles and updates" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+  <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="mb-10">
+      <nav class="mb-4 text-sm font-body text-dusty">
+        <a href="/" class="hover:text-deep-plum">Home</a>
+        <span class="mx-2">/</span>
+        <span class="text-deep-plum">Blog</span>
+      </nav>
+      <h1 class="font-heading text-3xl font-semibold text-deep-plum sm:text-4xl">Blog</h1>
+      <p class="mt-2 font-body text-dusty">{pagination.totalPosts} {pagination.totalPosts === 1 ? 'article' : 'articles'}</p>
+    </div>
+
+    {posts.length === 0 ? (
+      <p class="font-body text-dusty text-center py-12">No posts published yet.</p>
+    ) : (
+      <!-- Post grid -->
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post) => (
+          <article class="group overflow-hidden rounded-xl border border-slate-200/60 bg-white shadow-sm transition hover:shadow-md">
+            <a href={`/blog/${post.slug}`} class="block aspect-[16/10] overflow-hidden">
+              {post.featuredImageKey ? (
+                <img
+                  src={`${r2Url}/${post.featuredImageKey}`}
+                  alt={post.title}
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  loading="lazy"
+                />
+              ) : (
+                <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-blush via-pale-petal to-blush-mist">
+                  <svg class="h-12 w-12 text-orchid/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                  </svg>
+                </div>
+              )}
+            </a>
+            <div class="p-5">
+              {post.tags && post.tags.length > 0 && (
+                <div class="mb-2 flex flex-wrap gap-1.5">
+                  {post.tags.slice(0, 3).map((tag) => (
+                    <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">{tag}</span>
+                  ))}
+                </div>
+              )}
+              <h2 class="font-heading text-lg font-semibold text-deep-plum leading-snug">
+                <a href={`/blog/${post.slug}`} class="hover:text-rose-700 transition-colors">
+                  {post.title}
+                </a>
+              </h2>
+              {post.excerpt && (
+                <p class="mt-2 font-body text-sm text-dusty line-clamp-2">{post.excerpt}</p>
+              )}
+              <div class="mt-3 flex items-center gap-2 text-xs font-body text-dusty/70">
+                {post.authorName && <span>{post.authorName}</span>}
+                {post.authorName && post.publishedAt && <span>&middot;</span>}
+                {post.publishedAt && <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+
+    <!-- Pagination -->
+    {pagination.totalPages > 1 && (
+      <nav class="mt-12 flex items-center justify-center gap-3">
+        {pagination.currentPage > 1 && (
+          <a
+            href={pagination.currentPage === 2 ? "/blog" : `/blog/page/${pagination.currentPage - 1}`}
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-deep-plum hover:bg-slate-50 transition"
+          >
+            &larr; Previous
+          </a>
+        )}
+        <span class="text-sm font-body text-dusty">
+          Page {pagination.currentPage} of {pagination.totalPages}
+        </span>
+        {pagination.currentPage < pagination.totalPages && (
+          <a
+            href={`/blog/page/${pagination.currentPage + 1}`}
+            class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-deep-plum hover:bg-slate-50 transition"
+          >
+            Next &rarr;
+          </a>
+        )}
+      </nav>
+    )}
+  </div>
+</BaseLayout>

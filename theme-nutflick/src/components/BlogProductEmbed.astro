@@ -1,0 +1,71 @@
+---
+import type { ProductWithDetails } from "../types";
+
+interface Props {
+  product: ProductWithDetails;
+  r2Url: string;
+}
+
+const { product: p, r2Url } = Astro.props;
+const v = p.variants[0];
+const image = p.images[0];
+const price = v?.price ?? 0;
+const mrp = v?.mrp ?? null;
+const hasDiscount = mrp && mrp > price;
+const displayName = p.shortName || p.name;
+const href = `/products/${p.slug}`;
+const weightLabel = (v && v.name && v.name !== "Default") ? v.name : (p.baseUnit || "");
+
+function formatPrice(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
+function italicizeLast(name: string): string {
+  return name.replace(/(\w+)(\W*)$/, "<em>$1</em>$2");
+}
+
+const quickAddPayload = JSON.stringify({
+  productId: p.id,
+  name: p.name,
+  altName: p.altName ?? null,
+  slug: p.slug,
+  image: image?.imageKey ?? null,
+  baseUnit: p.baseUnit,
+  category: p.categoryName,
+  variants: p.variants.map((vr) => ({
+    id: vr.id,
+    name: vr.name,
+    price: vr.price,
+    mrp: vr.mrp,
+  })),
+});
+---
+
+<div class="blog-embed">
+  <a class="blog-embed__media" href={href} aria-label={displayName}>
+    {image ? (
+      <img src={`${r2Url}/${image.imageKey}`} alt={image.altText || displayName} loading="lazy" decoding="async" />
+    ) : (
+      <div class="blog-embed__media-empty" aria-hidden="true" />
+    )}
+  </a>
+  <div class="blog-embed__body">
+    <span class="blog-embed__cat">{p.categoryName}</span>
+    <a class="blog-embed__name" href={href} set:html={italicizeLast(displayName)} />
+    {p.shortDesc && <p class="blog-embed__desc">{p.shortDesc}</p>}
+    <div class="blog-embed__price-row">
+      <span class="blog-embed__price">{formatPrice(price)}</span>
+      {hasDiscount && <span class="blog-embed__mrp">{formatPrice(mrp!)}</span>}
+      {weightLabel && <span class="blog-embed__weight">/ {weightLabel}</span>}
+    </div>
+    <button
+      type="button"
+      class="btn btn--primary btn--sm js-quick-add blog-embed__add"
+      data-quick-add={quickAddPayload}
+    >
+      Add to basket
+      <svg class="arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M5 12h14M13 5l7 7-7 7" />
+      </svg>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,27 @@
+---
+interface Props {
+  categoryName: string | null;
+  categorySlug: string | null;
+  productName: string;
+}
+
+const { categoryName, categorySlug, productName } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="font-body text-[12px] text-dusty flex items-center flex-wrap gap-1">
+  <a href="/" class="hover:text-orchid transition-colors">Home</a>
+
+  {categoryName && categorySlug && (
+    <>
+      <svg class="w-3 h-3 text-mist shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18l6-6-6-6" />
+      </svg>
+      <a href={`/categories/${categorySlug}`} class="hover:text-orchid transition-colors">{categoryName}</a>
+    </>
+  )}
+
+  <svg class="w-3 h-3 text-mist shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18l6-6-6-6" />
+  </svg>
+  <span class="text-plum font-semibold truncate max-w-[200px]">{productName}</span>
+</nav>

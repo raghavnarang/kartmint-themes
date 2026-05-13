@@ -1,0 +1,180 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import LoadMoreProducts from "../islands/LoadMoreProducts";
+
+interface PaginationMeta {
+  totalPages: number;
+  totalProducts: number;
+  pageSize: number;
+  hasMore: boolean;
+  nextPageUrl: string | null;
+  currentPage?: number;
+}
+
+interface Props {
+  products: ProductWithDetails[];
+  pagination?: PaginationMeta;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  products,
+  pagination,
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const totalProducts = pagination?.totalProducts ?? products.length;
+const totalPages = pagination?.totalPages ?? 1;
+const currentPage = pagination?.currentPage ?? 1;
+const pageSize = pagination?.pageSize ?? products.length;
+const showingNow = Math.min(currentPage * pageSize, totalProducts);
+
+const BG_CYCLE = ["cream", "forest", "terra", "saffron"] as const;
+type BgVariant = typeof BG_CYCLE[number];
+
+// Editorial month/year stamp ("Oct '25") — derived once at render.
+const now = new Date();
+const stampMonth = now.toLocaleString("en", { month: "short" }).toLowerCase();
+const stampYear = String(now.getFullYear()).slice(2);
+---
+
+<BaseLayout
+  title="The Larder — All Products"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <section class="larder">
+    <div class="container">
+      <div class="larder__head">
+        <nav class="larder__breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span class="sep">/</span>
+          <span class="here">All Products</span>
+        </nav>
+
+        <div class="larder__masthead">
+          <span class="left"><em>The</em> Larder · An index of every good thing</span>
+          <span class="center">Vol. <em>∞</em> · MMXXV</span>
+          <span class="right">Stocked fresh — {stampMonth} '{stampYear}</span>
+        </div>
+
+        <h1 class="larder__title">
+          Every <span class="underline-word">good</span> thing,<br />
+          <em>shelved &amp; counted.</em>
+        </h1>
+
+        <div class="larder__intro">
+          <p class="t-lead larder__lead">
+            The full almanac of our pantry — small batches, named farms, nothing on
+            the shelf we wouldn't bring home. Browse the index, take what tempts.
+          </p>
+          {totalProducts > 0 && (
+            <span class="larder__chip">
+              <strong>{totalProducts}</strong>
+              <span>{totalProducts === 1 ? "Item · in stock" : "Items · in stock"}</span>
+            </span>
+          )}
+        </div>
+
+        {totalProducts > 0 && (
+          <div class="larder__stamp" aria-hidden="true">
+            <span class="top">in stock</span>
+            <span class="big">N°{String(totalProducts).padStart(2, "0")}</span>
+            <span class="bot">{stampMonth} '{stampYear}</span>
+          </div>
+        )}
+
+        {totalProducts > 0 && (
+          <div class="larder__ledger">
+            <span>Index <em>{String(currentPage).padStart(2, "0")}</em> / {String(totalPages).padStart(2, "0")}</span>
+            <span class="rule"></span>
+            <span>Showing <em>{showingNow}</em> of <em>{totalProducts}</em></span>
+            <span class="rule"></span>
+            <span>Sorted — <em>featured first</em></span>
+          </div>
+        )}
+      </div>
+
+      <div class="larder__grid">
+        {products.length > 0 ? (
+          <>
+            <div class="h-grid">
+              {products.map((p, i) => (
+                <ProductCard
+                  product={p}
+                  variant="harvest"
+                  r2Url={r2Url}
+                  bgVariant={BG_CYCLE[i % BG_CYCLE.length] as BgVariant}
+                />
+              ))}
+            </div>
+
+            {pagination && pagination.hasMore && pagination.nextPageUrl && (
+              <LoadMoreProducts
+                client:visible
+                nextPageUrl={pagination.nextPageUrl}
+                totalProducts={pagination.totalProducts}
+                pageSize={pagination.pageSize}
+                initialPage={currentPage}
+                totalPages={pagination.totalPages}
+                r2Url={r2Url}
+                bgOffset={products.length}
+              />
+            )}
+
+            {pagination && !pagination.hasMore && totalProducts > pageSize && (
+              <div class="larder__end">
+                <p class="quote">— end of the larder —</p>
+                <span class="mono">All {totalProducts} shown</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div class="larder__empty">
+            <div class="stamp">
+              <em>nil</em>
+              <span>vol. ∞</span>
+            </div>
+            <p class="quote">The larder is <em>empty</em>.</p>
+            <p class="sub">— Check back next harvest —</p>
+            <a href="/" class="btn btn--outline">
+              Back to home
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

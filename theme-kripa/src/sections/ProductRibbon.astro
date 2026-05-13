@@ -1,0 +1,147 @@
+---
+import type { ProductWithDetails } from "../types";
+import ProductCard from "../components/ProductCard.astro";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: unknown;
+}
+
+const { config, data } = Astro.props;
+const title = (config.title as string) || "Our Collection";
+const subtitle = (config.subtitle as string) || "";
+const description = (config.description as string) || "";
+const ctaText = (config.ctaText as string) || "";
+const ctaLink = (config.ctaLink as string) || "";
+const viewAllLink = (config.viewAllLink as string) || "";
+const imageKey = (config.imageKey as string) || "";
+const layout = (config.layout as string) || "text-left";
+const products = (data ?? []) as ProductWithDetails[];
+
+const reversed = layout === "text-right";
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+---
+
+{products.length > 0 && (
+  <section class="relative overflow-hidden bg-snow-petal py-20 max-lg:py-10">
+
+    <div class:list={["flex items-center max-lg:flex-col", reversed && "lg:flex-row-reverse"]}>
+
+      {/* ── Text panel (35%) ── */}
+      <div
+        class:list={[
+          "w-[35%] max-lg:w-full shrink-0 relative z-20 max-lg:mb-4 max-lg:px-0!",
+          reversed ? "lg:pr-(--ribbon-pad)" : "lg:pl-(--ribbon-pad)",
+        ]}
+        style="--ribbon-pad: max(24px, calc((100vw - 1200px) / 2))"
+
+      >
+        <div class:list={[
+          "max-lg:pr-6 max-lg:pl-6 max-lg:text-center",
+          reversed ? "pl-10 lg:text-center" : "pr-10 lg:text-center",
+        ]}>
+
+          {/* Decorative sprite — flows above text, centered on mobile & reversed */}
+          {imageKey && (
+            <img
+              src={imgUrl(imageKey)}
+              alt=""
+              class:list={[
+                "w-44 lg:w-52 mb-4 max-lg:w-48 max-lg:mb-5 mx-auto pointer-events-none select-none",
+              ]}
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+
+          {/* Decorative accent — only when no image */}
+          {!imageKey && (
+            <div class:list={[
+              "flex items-center gap-3 mb-5 max-lg:mb-3 justify-center",
+            ]}>
+              <div class="w-8 h-0.75 rounded-full bg-linear-to-r from-saffron to-gold" />
+              <div class="w-1.5 h-1.5 rounded-full bg-saffron/40" />
+            </div>
+          )}
+
+          {subtitle && (
+            <span class="font-hindi text-xl max-lg:text-base font-semibold text-orchid block mb-1.5">
+              {subtitle}
+            </span>
+          )}
+
+          <h2 class="font-display text-[42px] max-lg:text-[28px] font-bold text-deep-plum m-0 leading-[1.08]">
+            {title}
+          </h2>
+
+          {description && (
+            <p class:list={[
+              "font-body text-[14px] text-mahak-slate mt-4 leading-[1.65] max-w-95 max-lg:max-w-none mx-auto",
+            ]}>
+              {description}
+            </p>
+          )}
+
+          {/* CTA or View All */}
+          {ctaText && ctaLink ? (
+            <a
+              href={ctaLink}
+              class="inline-flex items-center gap-2 mt-7 max-lg:mt-5 px-7 py-3 rounded-full bg-[linear-gradient(135deg,#5C2D5E,#7A3B6A)] text-white font-body text-[13px] font-semibold no-underline shadow-[0_4px_16px_rgba(92,45,94,0.25)] hover:brightness-110 transition-all duration-300 hover:-translate-y-0.5"
+            >
+              {ctaText}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+          ) : viewAllLink ? (
+            <a
+              href={viewAllLink}
+              class="inline-flex items-center gap-1.5 mt-6 max-lg:mt-4 font-body text-[13px] font-semibold text-saffron no-underline hover:text-deep-saffron transition-colors"
+            >
+              View All Products
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+          ) : null}
+        </div>
+      </div>
+
+      {/* ── Product slider (65%) with edge fades ── */}
+      <div class="flex-1 min-w-0 relative max-lg:w-full max-lg:mt-6">
+
+        {/* Near-text fade */}
+        <div
+          class:list={[
+            "absolute top-0 bottom-0 w-12 max-lg:w-8 z-10 pointer-events-none",
+            reversed ? "right-0" : "left-0",
+          ]}
+          style={reversed
+            ? "background: linear-gradient(to left, #FFF7FA 0%, rgba(255,247,250,0.7) 45%, rgba(255,247,250,0) 100%)"
+            : "background: linear-gradient(to right, #FFF7FA 0%, rgba(255,247,250,0.7) 45%, rgba(255,247,250,0) 100%)"}
+        />
+
+        {/* Far-edge fade */}
+        <div
+          class:list={[
+            "absolute top-0 bottom-0 w-10 max-lg:w-6 z-10 pointer-events-none",
+            reversed ? "left-0" : "right-0",
+          ]}
+          style={reversed
+            ? "background: linear-gradient(to right, #FFF7FA 0%, rgba(255,247,250,0) 100%)"
+            : "background: linear-gradient(to left, #FFF7FA 0%, rgba(255,247,250,0) 100%)"}
+        />
+
+        {/* Scrollable product row */}
+        <div
+          class="overflow-x-auto scrollbar-hide py-4 -my-4"
+          style="-webkit-overflow-scrolling: touch"
+        >
+          <div class="flex gap-4 lg:gap-5 w-max pl-10 max-lg:pl-6 pr-10 max-lg:pr-6">
+            {products.map((p) => (
+              <ProductCard product={p} variant="slider" r2Url={r2Url} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+)}

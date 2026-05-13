@@ -1,0 +1,61 @@
+---
+/**
+ * Contact Hero — Postbox Masthead.
+ * Editorial almanac-style hero for the Contact page. Mirrors the masthead
+ * eyebrow row used elsewhere, drops a giant italic title, optional Devanagari
+ * mono subline, and a saffron postage stamp floating upper-right.
+ */
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 01 / Postbox";
+const eyebrowMeta = (config.eyebrowMeta as string) || "VOL. VII · CORRESPONDENCE";
+const masthead = (config.masthead as string) || "Dispatch Desk";
+const dateline = (config.dateline as string) || "MMXXV · OCT";
+const wireLine = (config.wireLine as string) || "Pampore → Bandra";
+const titleHtml = (config.titleHtml as string) || "Write us a<br /><em>letter.</em>";
+const lead = (config.lead as string) || "";
+const subnote = (config.subnote as string) || "";
+const stampTop = (config.stampTop as string) || "— post —";
+const stampBig = (config.stampBig as string) || "RSVP";
+const stampBot = (config.stampBot as string) || "— by return —";
+---
+
+<section class="c-hero">
+  <div class="container">
+    <div class="eyebrow-row">
+      <span class="t-eyebrow">— {eyebrow}</span>
+      <span class="eyebrow-row__num">{eyebrowMeta}</span>
+    </div>
+
+    <div class="c-hero__masthead">
+      <span>{masthead}</span>
+      <span class="vol" set:html={dateline.replace(/\b([IVXLCDM]+)\b/, "<em>$1</em>")} />
+      <span>{wireLine}</span>
+    </div>
+
+    <div class="c-hero__body">
+      <h1 class="c-hero__title" set:html={titleHtml} />
+
+      <div class="c-hero__col">
+        {lead && <p class="t-lead c-hero__lead">{lead}</p>}
+        {subnote && (
+          <p class="c-hero__subnote">
+            <span class="c-hero__dash">—</span>
+            <span set:html={subnote} />
+          </p>
+        )}
+      </div>
+
+      <div class="c-hero__stamp" aria-hidden="true">
+        <div class="top">{stampTop}</div>
+        <div class="big">{stampBig}</div>
+        <div class="bot">{stampBot}</div>
+      </div>
+    </div>
+  </div>
+</section>

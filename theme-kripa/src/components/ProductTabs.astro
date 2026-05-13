@@ -1,0 +1,154 @@
+---
+interface Props {
+  description: string | null;
+  attributes: { label: string; value: string }[];
+  customTabs: { title: string; hindiTitle?: string; content: string }[];
+}
+
+const { description, attributes, customTabs } = Astro.props;
+
+interface TabDef {
+  id: string;
+  label: string;
+  hindiLabel?: string;
+}
+
+const tabs: TabDef[] = [];
+
+if (description) {
+  tabs.push({ id: "description", label: "Description" });
+}
+if (attributes.length > 0) {
+  tabs.push({ id: "details", label: "Details" });
+}
+customTabs.forEach((ct, i) => {
+  tabs.push({ id: `custom-${i}`, label: ct.title, hindiLabel: ct.hindiTitle });
+});
+---
+
+{tabs.length > 0 && (
+  <div class="max-w-[1280px] mx-auto px-5 lg:px-8 py-10 lg:py-14">
+    {/* Tab headers */}
+    <div class="flex border-b border-cloud overflow-x-auto scrollbar-hide" role="tablist">
+      {tabs.map((tab, idx) => (
+        <button
+          type="button"
+          role="tab"
+          class:list={[
+            "py-3.5 px-6 font-body text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer bg-transparent",
+            idx === 0
+              ? "text-deep-plum border-plum"
+              : "text-dusty border-transparent hover:text-mahak-slate",
+          ]}
+          data-tab={tab.id}
+          aria-selected={idx === 0 ? "true" : "false"}
+          aria-controls={`tab-panel-${tab.id}`}
+        >
+          {tab.hindiLabel ? (
+            <span>
+              <span>{tab.label}</span>
+              <span class="font-hindi text-[11px] text-dusty ml-1.5">({tab.hindiLabel})</span>
+            </span>
+          ) : (
+            tab.label
+          )}
+        </button>
+      ))}
+    </div>
+
+    {/* Tab panels */}
+    {/* Description */}
+    {description && (
+      <div
+        id="tab-panel-description"
+        role="tabpanel"
+        class:list={[
+          "pt-6 lg:pt-8",
+          tabs[0]?.id !== "description" && "hidden",
+        ]}
+      >
+        <div
+          class="font-body text-[14px] lg:text-[15px] text-mahak-slate leading-relaxed prose prose-sm max-w-none
+                 prose-headings:font-display prose-headings:text-deep-plum
+                 prose-strong:text-deep-plum prose-a:text-orchid prose-a:underline"
+          set:html={description}
+        />
+      </div>
+    )}
+
+    {/* Details / Attributes */}
+    {attributes.length > 0 && (
+      <div
+        id="tab-panel-details"
+        role="tabpanel"
+        class:list={[
+          "pt-6 lg:pt-8",
+          tabs[0]?.id !== "details" && "hidden",
+        ]}
+      >
+        <div class="rounded-2xl border border-cloud overflow-hidden">
+          {attributes.map((attr, i) => (
+            <div
+              class:list={[
+                "flex items-start gap-4 px-5 py-3.5 lg:px-6 lg:py-4",
+                i % 2 === 0 ? "bg-white" : "bg-pearl/50",
+              ]}
+            >
+              <span class="font-body text-[13px] font-semibold text-deep-plum min-w-[140px] lg:min-w-[180px]">
+                {attr.label}
+              </span>
+              <span class="font-body text-[13px] text-mahak-slate">
+                {attr.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {/* Custom tabs */}
+    {customTabs.map((ct, i) => (
+      <div
+        id={`tab-panel-custom-${i}`}
+        role="tabpanel"
+        class="pt-6 lg:pt-8 hidden"
+      >
+        <div
+          class="font-body text-[14px] lg:text-[15px] text-mahak-slate leading-relaxed prose prose-sm max-w-none
+                 prose-headings:font-display prose-headings:text-deep-plum
+                 prose-strong:text-deep-plum prose-a:text-orchid prose-a:underline"
+          set:html={ct.content}
+        />
+      </div>
+    ))}
+  </div>
+)}
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const tabButtons = document.querySelectorAll<HTMLButtonElement>("[data-tab]");
+    if (!tabButtons.length) return;
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tabId = btn.dataset.tab!;
+
+        // Update button states
+        tabButtons.forEach((b) => {
+          const isActive = b.dataset.tab === tabId;
+          b.classList.toggle("text-deep-plum", isActive);
+          b.classList.toggle("border-plum", isActive);
+          b.classList.toggle("text-dusty", !isActive);
+          b.classList.toggle("border-transparent", !isActive);
+          b.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+
+        // Show/hide panels
+        document.querySelectorAll<HTMLElement>("[id^='tab-panel-']").forEach((panel) => {
+          const panelTabId = panel.id.replace("tab-panel-", "");
+          panel.classList.toggle("hidden", panelTabId !== tabId);
+        });
+      });
+    });
+  });
+</script>

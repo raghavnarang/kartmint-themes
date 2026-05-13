@@ -1,0 +1,26 @@
+{
+  "name": "@kartmint/theme-kripa",
+  "version": "0.0.1",
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@kartmint/db": "workspace:*",
+    "@kartmint/storefront-kit": "workspace:*",
+    "@kartmint/theme-contracts": "workspace:*",
+    "@tailwindcss/typography": "^0.5.19"
+  },
+  "peerDependencies": {
+    "astro": "^5.0.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.2"
+  }
+}

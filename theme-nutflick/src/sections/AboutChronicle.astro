@@ -1,0 +1,62 @@
+---
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const entryLeft = (config.entryLeft as string) || "Entry №01";
+const entryRight = (config.entryRight as string) || "The Origin";
+const titleHtml = (config.titleHtml as string) || "How it <em>started.</em>";
+const sub = (config.sub as string) || "Two cousins. One stubborn idea about how nuts should taste.";
+
+type Para = string | { value: string };
+const rawParas = (config.paragraphs ?? []) as Para[];
+const paragraphs = rawParas
+  .map((p) => (typeof p === "string" ? p : p.value))
+  .filter(Boolean);
+
+const quoteHtml = (config.quoteHtml as string) || "";
+const quoteAttr = (config.quoteAttr as string) || "";
+const closingHtml = (config.closingHtml as string) || "";
+const signoff = (config.signoff as string) || "";
+---
+
+<section class="a-chron">
+  <div class="a-chron__inner">
+    <div class="a-chron__entry">
+      <span>{entryLeft}</span>
+      <span class="right" set:html={entryRight.replace(/\b([IVXLCDM]+)\b/, "<em>$1</em>")} />
+    </div>
+
+    <h2 class="a-chron__title" set:html={titleHtml} />
+    {sub && <p class="a-chron__sub">{sub}</p>}
+
+    {paragraphs.length > 0 && (
+      <div class="a-chron__body">
+        {paragraphs.map((p) => (
+          <p set:html={p} />
+        ))}
+      </div>
+    )}
+
+    {quoteHtml && (
+      <figure class="a-chron__quote">
+        <span class="a-chron__quote-mark">&ldquo;</span>
+        <blockquote set:html={quoteHtml} />
+        {quoteAttr && (
+          <figcaption>— {quoteAttr}</figcaption>
+        )}
+      </figure>
+    )}
+
+    {closingHtml && <div class="a-chron__closing" set:html={closingHtml} />}
+
+    {signoff && (
+      <div class="a-chron__signoff">
+        <span class="rule" />
+        <em>{signoff}</em>
+        <span class="rule" />
+      </div>
+    )}
+  </div>
+</section>

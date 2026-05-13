@@ -1,0 +1,39 @@
+---
+import type { NavItem, ResolvedSection, PageData, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SectionRenderer from "../components/SectionRenderer.astro";
+import VideoReelModal from "../islands/VideoReelModal";
+
+interface Props {
+  page: PageData;
+  sections: ResolvedSection[];
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { page, sections, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+const hasVideoReels = sections.some((s) => s.type === "video_reels");
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+---
+
+<BaseLayout title={page.seoTitle || page.title} description={page.seoDescription || undefined} headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+  {sections.length > 0 ? (
+    sections.map((section) => (
+      <SectionRenderer section={section} globals={{ logoUrl }} />
+    ))
+  ) : (
+    <div class="max-w-4xl mx-auto px-6 py-12">
+      <h1 class="font-heading text-3xl font-semibold text-deep-plum">{page.title}</h1>
+      <p class="mt-2 font-body text-dusty">Page content coming soon.</p>
+    </div>
+  )}
+  {hasVideoReels && <VideoReelModal client:load r2Url={r2Url} />}
+</BaseLayout>

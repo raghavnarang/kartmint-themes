@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import NotFound from "../components/NotFound.astro";
+const props = Astro.props as any;
+---
+
+<BaseLayout {...props} title="Preview">
+  <NotFound
+    eyebrow="Preview"
+    title="Nothing to preview here"
+    message="This preview link is empty or has expired. Return to the shop to keep exploring."
+    homeLabel="Back to home"
+  />
+</BaseLayout>

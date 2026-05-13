@@ -1,0 +1,115 @@
+---
+interface OfferingCard {
+  imageKey: string;
+  badge: string;
+  title: string;
+  hindi: string;
+  description: string;
+  accent: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const overline = (config.overline as string) || "Our Offerings";
+const title = (config.title as string) || "";
+const titleAccent = (config.titleAccent as string) || "";
+const hindi = (config.hindi as string) || "";
+const introText = (config.introText as string) || "";
+const cards = (config.cards as OfferingCard[] | undefined) ?? [];
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+
+const badgeColors: Record<string, string> = {
+  orchid: "bg-orchid/90 text-white",
+  saffron: "bg-saffron/90 text-white",
+  gold: "bg-gold/90 text-white",
+};
+
+const hindiColors: Record<string, string> = {
+  orchid: "text-orchid/60",
+  saffron: "text-saffron/60",
+  gold: "text-gold/60",
+};
+---
+
+<section class="py-24 max-lg:py-16 max-md:py-12">
+  <div class="max-w-[1200px] mx-auto px-8 max-md:px-5">
+    {/* Section heading */}
+    <div class="text-center">
+      {overline && (
+        <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-orchid">{overline}</span>
+      )}
+      <div class="flex items-center justify-center gap-4 my-4">
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,#C9973E)]" />
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" class="text-gold opacity-50">
+          <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+          <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 16 28 10 24C4 20 2 14 2 14C2 14 8 16 14 20C20 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <path d="M24 28C24 28 32 28 38 24C44 20 46 14 46 14C46 14 40 16 34 20C28 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <circle cx="24" cy="28" r="3" fill="currentColor"/>
+        </svg>
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,#C9973E,transparent)]" />
+      </div>
+      {(title || titleAccent) && (
+        <h2 class="font-display text-[42px] font-bold leading-[1.1] max-md:text-[30px] text-deep-plum">
+          {title}{" "}
+          {titleAccent && <span class="italic text-mauve">{titleAccent}</span>}
+        </h2>
+      )}
+      {hindi && (
+        <h3 class="font-hindi text-[18px] font-semibold mt-2 text-orchid/70">{hindi}</h3>
+      )}
+    </div>
+
+    {introText && (
+      <p class="font-body text-[15px] text-mahak-slate leading-[1.85] text-center max-w-[560px] mx-auto mt-6 mb-16 max-md:mb-10">
+        {introText}
+      </p>
+    )}
+
+    {/* Offering cards */}
+    {cards.length > 0 && (
+      <div class="grid grid-cols-3 gap-7 max-lg:grid-cols-1 max-lg:max-w-[420px] max-lg:mx-auto max-lg:gap-10">
+        {cards.map((card) => {
+          const badgeClass = badgeColors[card.accent] || badgeColors.orchid;
+          const hindiClass = hindiColors[card.accent] || hindiColors.orchid;
+          return (
+            <div class="group rounded-[20px] overflow-hidden border border-cloud bg-white h-full flex flex-col">
+              {/* Image area */}
+              <div class="relative aspect-[3/4] bg-pearl shrink-0 overflow-hidden">
+                {card.imageKey && (
+                  <img
+                    src={imgUrl(card.imageKey)}
+                    alt={card.title}
+                    class="w-full h-full object-cover saturate-[0.9] group-hover:scale-[1.02] transition-transform duration-500"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                {/* Brand wash + bottom vignette — unifies the card set across mixed source palettes */}
+                <div class="absolute inset-0 bg-[linear-gradient(180deg,rgba(245,214,232,0.18)_0%,rgba(91,45,94,0.08)_55%,rgba(61,31,58,0.55)_100%)] pointer-events-none" />
+                {/* Inner frame ring */}
+                <div class="absolute inset-0 ring-1 ring-inset ring-deep-plum/20 pointer-events-none" />
+                <div class="absolute top-4 left-4 z-1">
+                  <span class={`font-body text-[11px] font-bold tracking-[1.5px] uppercase py-1.5 px-4 rounded-full backdrop-blur-sm ${badgeClass}`}>{card.badge}</span>
+                </div>
+              </div>
+
+              {/* Text area */}
+              <div class="p-7 max-md:p-5 flex-1">
+                <h3 class="font-heading text-[22px] font-semibold text-deep-plum mb-1 leading-[1.25] max-md:text-[19px]">{card.title}</h3>
+                <span class={`font-hindi text-[13px] block mb-4 ${hindiClass}`}>{card.hindi}</span>
+                <p class="font-body text-[14px] text-mahak-slate leading-[1.75]">{card.description}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </div>
+</section>

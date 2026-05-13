@@ -1,0 +1,134 @@
+---
+interface CategoryRow {
+  id: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageKey: string | null;
+  parentId: number | null;
+  active: boolean;
+  sortOrder: number | null;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+  data: CategoryRow[] | null | undefined;
+}
+
+const { config, data } = Astro.props;
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+
+const eyebrow = (config.eyebrow as string) || "Section 05 / Contents";
+const eyebrowMeta = (config.eyebrowMeta as string) || "VOL. VII · CONTENTS";
+const titleHtml = (config.titleHtml as string) || "An <em>index</em> of<br />every chapter.";
+const lead = (config.lead as string) || "";
+const limit = Math.max(1, Math.min(20, (config.limit as number) || 8));
+const featuredSlug = (config.featuredCategorySlug as string) || "";
+
+const all = (data || []).filter((c) => c.active);
+
+let categories: CategoryRow[] = all;
+if (featuredSlug) {
+  const idx = all.findIndex((c) => c.slug === featuredSlug);
+  if (idx > 0) {
+    categories = [all[idx], ...all.slice(0, idx), ...all.slice(idx + 1)];
+  }
+}
+categories = categories.slice(0, limit);
+
+function toRoman(num: number): string {
+  const map: [string, number][] = [
+    ["M", 1000], ["CM", 900], ["D", 500], ["CD", 400],
+    ["C", 100], ["XC", 90], ["L", 50], ["XL", 40],
+    ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1],
+  ];
+  let result = "";
+  let n = num;
+  for (const [sym, val] of map) {
+    while (n >= val) {
+      result += sym;
+      n -= val;
+    }
+  }
+  return result;
+}
+
+interface Resolved {
+  name: string;
+  url: string;
+  imageUrl: string | null;
+  description: string;
+  roman: string;
+  layoutIdx: number;
+  toneIdx: number;
+}
+
+const resolved: Resolved[] = categories.map((c, i) => ({
+  name: c.name,
+  url: `/categories/${c.slug}`,
+  imageUrl: c.imageKey ? `${r2Url}/${c.imageKey}` : null,
+  description: c.description || "",
+  roman: toRoman(i + 1),
+  layoutIdx: i % 4,
+  toneIdx: (i + 1) % 4,
+}));
+---
+
+{resolved.length > 0 && (
+  <section class="cat-posters">
+    <div class="container">
+      <header class="cat-posters__head">
+        <div class="eyebrow-row">
+          <span class="t-eyebrow">— {eyebrow}</span>
+          {eyebrowMeta && <span class="eyebrow-row__num">{eyebrowMeta}</span>}
+        </div>
+        <div class="cat-posters__intro">
+          <h2 class="cat-posters__title" set:html={titleHtml} />
+          {lead && <p class="cat-posters__lead t-lead">{lead}</p>}
+        </div>
+      </header>
+
+      <ul class="cat-posters__grid">
+        {resolved.map((c) => (
+          <li class:list={[
+            "cat-posters__item",
+            `cat-posters__item--tone-${c.toneIdx}`,
+            `cat-posters__item--v${c.layoutIdx}`,
+          ]}>
+            <a class="poster" href={c.url} aria-label={`${c.name} — chapter ${c.roman}`}>
+              <div class="poster__photo" aria-hidden="true">
+                {c.imageUrl ? (
+                  <img src={c.imageUrl} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <div class="poster__photo-fallback">
+                    <span>{c.roman}</span>
+                  </div>
+                )}
+              </div>
+
+              <div class="poster__head">
+                <span class="poster__roman">{c.roman}.</span>
+                <span class="poster__brand">— Chapter {c.roman}</span>
+              </div>
+
+              <div class="poster__main">
+                <h3 class="poster__name"><em>{c.name}</em></h3>
+                {c.description && <p class="poster__desc">{c.description}</p>}
+              </div>
+
+              <div class="poster__foot">
+                <span class="poster__rule" aria-hidden="true" />
+                <span class="poster__cta">
+                  Read
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M5 12h14M13 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}

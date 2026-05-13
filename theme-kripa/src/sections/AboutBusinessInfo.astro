@@ -1,0 +1,109 @@
+---
+interface InfoBlock {
+  icon: string;
+  heading: string;
+  lines: Array<string | { value: string }>;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const overline = (config.overline as string) || "Official Information";
+const title = (config.title as string) || "";
+const hindi = (config.hindi as string) || "";
+const infoBlocks = (config.infoBlocks as InfoBlock[] | undefined) ?? [];
+const verifyLinkUrl = (config.verifyLinkUrl as string) || "";
+const verifyLinkText = (config.verifyLinkText as string) || "Verify GST Details";
+const watermarkImageKey = (config.watermarkImageKey as string) || "";
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+
+const iconPaths: Record<string, string> = {
+  location: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z M12 10m-3 0a3 3 0 106 0a3 3 0 10-6 0",
+  document: "M2 4h20v16H2z M7 15h0 M2 9.5h20",
+};
+
+const iconColors: Record<string, { bg: string; text: string }> = {
+  location: { bg: "bg-orchid/10", text: "text-orchid" },
+  document: { bg: "bg-gold/10", text: "text-gold" },
+};
+---
+
+<section class="py-20 max-lg:py-14 max-md:py-10">
+  <div class="max-w-[700px] mx-auto px-8 max-md:px-5">
+    <div class="text-center mb-10">
+      {overline && (
+        <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-orchid">{overline}</span>
+      )}
+      {/* Gold divider */}
+      <div class="flex items-center justify-center gap-4 my-4">
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,#C9973E)]" />
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" class="text-gold opacity-50">
+          <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+          <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 16 28 10 24C4 20 2 14 2 14C2 14 8 16 14 20C20 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <path d="M24 28C24 28 32 28 38 24C44 20 46 14 46 14C46 14 40 16 34 20C28 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <circle cx="24" cy="28" r="3" fill="currentColor"/>
+        </svg>
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,#C9973E,transparent)]" />
+      </div>
+      {title && (
+        <h2 class="font-display text-[34px] font-bold text-deep-plum leading-[1.1] max-md:text-[26px]">
+          {title}
+        </h2>
+      )}
+      {hindi && (
+        <span class="font-hindi text-[15px] text-orchid/60 mt-1 block">{hindi}</span>
+      )}
+    </div>
+
+    {infoBlocks.length > 0 && (
+      <div class="bg-white rounded-[20px] border border-cloud p-8 max-md:p-6 shadow-sm">
+        {infoBlocks.map((block, i) => {
+          const iconPath = iconPaths[block.icon] || iconPaths.location;
+          const colors = iconColors[block.icon] || iconColors.location;
+          const isLast = i === infoBlocks.length - 1;
+          return (
+            <div class:list={["flex gap-4 items-start", !isLast && "mb-6 pb-6 border-b border-cloud"]}>
+              <div class={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${colors.bg} ${colors.text}`}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={iconPath} /></svg>
+              </div>
+              <div>
+                <span class="font-body text-[13px] font-bold text-deep-plum block mb-1">{block.heading}</span>
+                {block.lines.map((line) => {
+                  const text = typeof line === "string" ? line : line.value;
+                  return text ? <span class="font-body text-[14px] text-mahak-slate leading-[1.7] block" set:html={text} /> : null;
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+
+    {verifyLinkUrl && (
+      <div class="text-center mt-5">
+        <a
+          href={verifyLinkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 font-body text-[13px] font-semibold text-saffron hover:text-deep-saffron transition-colors no-underline"
+        >
+          {verifyLinkText}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    )}
+
+    {/* Temple illustration */}
+    {watermarkImageKey && (
+      <div class="flex justify-center mt-8">
+        <img src={imgUrl(watermarkImageKey)} alt="" class="w-[100px] h-auto opacity-15" aria-hidden="true" />
+      </div>
+    )}
+  </div>
+</section>

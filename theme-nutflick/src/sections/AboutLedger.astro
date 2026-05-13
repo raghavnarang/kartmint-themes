@@ -1,0 +1,86 @@
+---
+interface Contrast {
+  valued?: string;
+  dismissed?: string;
+}
+
+interface Promise {
+  num?: string;
+  title?: string;
+  body?: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 02 / The Ledger";
+const eyebrowMeta = (config.eyebrowMeta as string) || "WHAT WE BELIEVE";
+const titleHtml =
+  (config.titleHtml as string) || "We keep score<br />on the <em>quiet things.</em>";
+const lead = (config.lead as string) || "";
+
+const contrasts = (config.contrasts as Contrast[] | undefined) ?? [];
+const closingHtml = (config.closingHtml as string) || "";
+const promiseTitle = (config.promiseTitle as string) || "";
+const promiseLead = (config.promiseLead as string) || "";
+const promises = (config.promises as Promise[] | undefined) ?? [];
+
+const romans = ["I.", "II.", "III.", "IV.", "V.", "VI.", "VII.", "VIII."];
+---
+
+<section class="a-ledger">
+  <div class="container">
+    <div class="eyebrow-row">
+      <span class="t-eyebrow">— {eyebrow}</span>
+      {eyebrowMeta && <span class="eyebrow-row__num">{eyebrowMeta}</span>}
+    </div>
+
+    <div class="section__head">
+      <h2 class="t-section a-ledger__title" set:html={titleHtml} />
+      {lead && <p class="t-lead t-muted a-ledger__lead">{lead}</p>}
+    </div>
+
+    {contrasts.length > 0 && (
+      <ol class="a-ledger__rows">
+        {contrasts.map((c, i) => (
+          <li class="a-ledger__row">
+            <span class="a-ledger__roman">{romans[i] ?? `${i + 1}.`}</span>
+            <span class="a-ledger__valued" set:html={c.valued ?? ""} />
+            <span class="a-ledger__over">over</span>
+            <span class="a-ledger__dismissed">{c.dismissed ?? ""}</span>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {closingHtml && (
+      <p class="a-ledger__closing" set:html={closingHtml} />
+    )}
+
+    {(promiseTitle || promises.length > 0) && (
+      <div class="a-ledger__promise">
+        {promiseTitle && (
+          <div class="a-ledger__promise-head">
+            <span class="t-eyebrow">— The Promise</span>
+            <h3 class="t-h3">{promiseTitle}</h3>
+            {promiseLead && <p class="t-body t-muted">{promiseLead}</p>}
+          </div>
+        )}
+        {promises.length > 0 && (
+          <div class="a-ledger__promise-grid">
+            {promises.map((p, i) => (
+              <article class="a-ledger__promise-card">
+                <span class="a-ledger__promise-num">— {p.num ?? String(i + 1).padStart(2, "0")}</span>
+                <h4 class="a-ledger__promise-title" set:html={p.title ?? ""} />
+                <p class="a-ledger__promise-body">{p.body ?? ""}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+</section>

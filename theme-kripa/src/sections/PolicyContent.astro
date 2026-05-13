@@ -1,0 +1,106 @@
+---
+interface ContentBlock {
+  heading: string;
+  body: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const overline = (config.overline as string) || "";
+const title = (config.title as string) || "";
+const titleAccent = (config.titleAccent as string) || "";
+const hindi = (config.hindi as string) || "";
+const introText = (config.introText as string) || "";
+const effectiveDate = (config.effectiveDate as string) || "";
+
+const rawSections = (config.sections ?? []) as Array<ContentBlock>;
+const sections = rawSections.filter((s) => s.heading || s.body);
+---
+
+<section class="py-28 max-lg:py-20 max-md:py-14 overflow-hidden">
+  <div class="max-w-[720px] mx-auto px-8 max-md:px-5">
+    {/* Section heading */}
+    <div class="text-center">
+      {overline && (
+        <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-orchid">{overline}</span>
+      )}
+      {/* Gold divider */}
+      <div class="flex items-center justify-center gap-4 my-4">
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,#C9973E)]" />
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" class="text-gold opacity-50">
+          <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+          <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <circle cx="24" cy="28" r="3" fill="currentColor"/>
+        </svg>
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,#C9973E,transparent)]" />
+      </div>
+      {(title || titleAccent) && (
+        <h2 class="font-display text-[42px] font-bold leading-[1.1] max-md:text-[30px] text-deep-plum">
+          {title}{" "}
+          {titleAccent && <span class="italic text-mauve">{titleAccent}</span>}
+        </h2>
+      )}
+      {hindi && (
+        <h3 class="font-hindi text-[18px] font-semibold mt-2 text-orchid/70">{hindi}</h3>
+      )}
+      {effectiveDate && (
+        <p class="font-body text-[13px] text-dusty mt-4">Effective Date: {effectiveDate}</p>
+      )}
+    </div>
+
+    {/* Intro text */}
+    {introText && (
+      <p class="font-body text-[15px] text-mahak-slate leading-[1.9] mt-10 mb-2" set:html={introText} />
+    )}
+
+    {/* Content blocks */}
+    <div class="mt-10 max-md:mt-8">
+      {sections.map((block, i) => (
+        <div class:list={["mb-10 max-md:mb-8", i > 0 && "pt-8 border-t border-cloud/60"]}>
+          {block.heading && (
+            <h3 class="font-display text-[22px] font-bold text-deep-plum mb-4 max-md:text-[19px]">
+              {block.heading}
+            </h3>
+          )}
+          {block.body && (
+            <div class="policy-body font-body text-[15px] text-mahak-slate leading-[1.9]" set:html={block.body} />
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .policy-body :global(p) {
+    margin-bottom: 0.75rem;
+  }
+  .policy-body :global(ul),
+  .policy-body :global(ol) {
+    margin: 0.5rem 0 1rem 1.5rem;
+  }
+  .policy-body :global(ul) {
+    list-style-type: disc;
+  }
+  .policy-body :global(ol) {
+    list-style-type: decimal;
+  }
+  .policy-body :global(li) {
+    margin-bottom: 0.35rem;
+  }
+  .policy-body :global(strong),
+  .policy-body :global(b) {
+    font-weight: 600;
+    color: var(--color-deep-plum, #2D1F2B);
+  }
+  .policy-body :global(h4) {
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--color-deep-plum, #2D1F2B);
+    margin: 1.25rem 0 0.5rem;
+  }
+</style>

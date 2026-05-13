@@ -1,0 +1,90 @@
+---
+interface PillarItem {
+  number: string;
+  title: string;
+  hindi: string;
+  description: string;
+  color: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const overline = (config.overline as string) || "Our Foundation";
+const title = (config.title as string) || "";
+const titleAccent = (config.titleAccent as string) || "";
+const hindi = (config.hindi as string) || "";
+const introText = (config.introText as string) || "";
+const pillars = (config.pillars as PillarItem[] | undefined) ?? [];
+const closingQuote = (config.closingQuote as string) || "";
+
+const colorMap: Record<string, { numeral: string; hindi: string; divider: string }> = {
+  orchid:  { numeral: "text-orchid/20", hindi: "text-orchid/60", divider: "bg-orchid/20" },
+  saffron: { numeral: "text-saffron/20", hindi: "text-saffron/60", divider: "bg-saffron/20" },
+  gold:    { numeral: "text-gold/20", hindi: "text-gold/60", divider: "bg-gold/20" },
+};
+---
+
+<section class="bg-pearl py-24 max-lg:py-16 max-md:py-12">
+  <div class="max-w-[1100px] mx-auto px-8 max-md:px-5">
+    {/* Section heading */}
+    <div class="text-center">
+      {overline && (
+        <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-orchid">{overline}</span>
+      )}
+      <div class="flex items-center justify-center gap-4 my-4">
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,#C9973E)]" />
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" class="text-gold opacity-50">
+          <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+          <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 16 28 10 24C4 20 2 14 2 14C2 14 8 16 14 20C20 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <path d="M24 28C24 28 32 28 38 24C44 20 46 14 46 14C46 14 40 16 34 20C28 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <circle cx="24" cy="28" r="3" fill="currentColor"/>
+        </svg>
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,#C9973E,transparent)]" />
+      </div>
+      {(title || titleAccent) && (
+        <h2 class="font-display text-[42px] font-bold leading-[1.1] max-md:text-[30px] text-deep-plum">
+          {title}{" "}
+          {titleAccent && <span class="italic text-mauve">{titleAccent}</span>}
+        </h2>
+      )}
+      {hindi && (
+        <h3 class="font-hindi text-[18px] font-semibold mt-2 text-orchid/70">{hindi}</h3>
+      )}
+    </div>
+
+    {introText && (
+      <p class="font-body text-[15px] text-mahak-slate leading-[1.85] text-center max-w-[600px] mx-auto mt-6 mb-14 max-md:mb-10">
+        {introText}
+      </p>
+    )}
+
+    {/* Pillar cards */}
+    {pillars.length > 0 && (
+      <div class="grid grid-cols-3 gap-6 mb-14 max-md:grid-cols-1 max-md:gap-5">
+        {pillars.map((pillar) => {
+          const colors = colorMap[pillar.color] || colorMap.orchid;
+          return (
+            <div class="bg-white rounded-[20px] border border-cloud p-8 max-md:p-6 text-center hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+              <span class={`font-display text-[48px] font-bold leading-none block mb-3 ${colors.numeral}`}>{pillar.number}</span>
+              <h3 class="font-heading text-[24px] font-semibold text-deep-plum mb-1">{pillar.title}</h3>
+              <span class={`font-hindi text-[14px] block mb-4 ${colors.hindi}`}>{pillar.hindi}</span>
+              <div class={`w-10 h-0.5 mx-auto mb-4 rounded-full ${colors.divider}`} />
+              <p class="font-body text-[14px] text-mahak-slate leading-[1.75]">{pillar.description}</p>
+            </div>
+          );
+        })}
+      </div>
+    )}
+
+    {closingQuote && (
+      <p class="font-body text-[15px] text-dusty leading-[1.85] text-center max-w-[560px] mx-auto italic">
+        "{closingQuote}"
+      </p>
+    )}
+  </div>
+</section>

@@ -1,0 +1,157 @@
+---
+interface ContrastItem {
+  valued: string;
+  dismissed: string;
+}
+
+interface CommitmentItem {
+  icon: string;
+  title: string;
+  hindi: string;
+  description: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const overline = (config.overline as string) || "What We Believe";
+const openingText = (config.openingText as string) || "";
+const contrasts = (config.contrasts as ContrastItem[] | undefined) ?? [];
+const closingHindi = (config.closingHindi as string) || "";
+const closingEnglish = (config.closingEnglish as string) || "";
+const promiseTitle = (config.promiseTitle as string) || "The Promise of Quality";
+const promiseText = (config.promiseText as string) || "";
+const commitments = (config.commitments as CommitmentItem[] | undefined) ?? [];
+
+const iconPaths: Record<string, string> = {
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+  package: "M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H2.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z",
+  check: "M22 11.08V12a10 10 0 11-5.93-9.14 M22 4L12 14.01l-3-3",
+};
+---
+
+<section class="relative overflow-hidden bg-[linear-gradient(170deg,#1A0E18,#3D1F3A,#2E1D2C)]">
+  <div class="h-0.5 bg-[linear-gradient(90deg,transparent,#C9973E,#D4772C,#C9973E,transparent)] opacity-30" />
+
+  {/* Large lotus watermark */}
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.02] pointer-events-none">
+    <svg width="600" height="600" viewBox="0 0 48 48" fill="none" class="text-rose-blush">
+      <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+      <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+      <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+      <path d="M24 28C24 28 16 28 10 24C4 20 2 14 2 14C2 14 8 16 14 20C20 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+      <path d="M24 28C24 28 32 28 38 24C44 20 46 14 46 14C46 14 40 16 34 20C28 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+      <circle cx="24" cy="28" r="3" fill="currentColor"/>
+    </svg>
+  </div>
+  <div class="absolute top-[10%] -left-[5%] w-[300px] h-[300px] rounded-full border border-rose-blush/[.04]" />
+  <div class="absolute bottom-[15%] -right-[8%] w-[400px] h-[400px] rounded-full border border-gold/[.05]" />
+
+  <div class="relative z-1 max-w-[800px] mx-auto py-28 px-8 max-lg:py-20 max-md:py-14 max-md:px-5">
+
+    {/* Opening statement */}
+    <div class="text-center mb-14">
+      {overline && (
+        <span class="font-body text-[11px] font-bold tracking-[3px] uppercase text-gold">{overline}</span>
+      )}
+      <div class="flex items-center justify-center gap-4 my-5">
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,#C9973E)]" />
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" class="text-gold opacity-50">
+          <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+          <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+          <path d="M24 28C24 28 16 28 10 24C4 20 2 14 2 14C2 14 8 16 14 20C20 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <path d="M24 28C24 28 32 28 38 24C44 20 46 14 46 14C46 14 40 16 34 20C28 24 24 28 24 28Z" fill="currentColor" opacity="0.5"/>
+          <circle cx="24" cy="28" r="3" fill="currentColor"/>
+        </svg>
+        <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,#C9973E,transparent)]" />
+      </div>
+      {openingText && (
+        <p class="font-body text-[16px] text-[rgba(220,205,215,.55)] leading-[1.8] max-w-[500px] mx-auto">
+          {openingText}
+        </p>
+      )}
+    </div>
+
+    {/* The Three Contrasts — typographic centerpiece */}
+    {contrasts.length > 0 && (
+      <div class="flex flex-col gap-5 mb-14">
+        {contrasts.map((c) => (
+          <div class="flex items-center justify-center gap-5 max-md:gap-3">
+            <span class="font-display text-[40px] font-bold text-gold leading-none text-right w-[160px] max-md:text-[28px] max-md:w-[100px]">
+              {c.valued}
+            </span>
+            <span class="font-body text-[13px] font-semibold tracking-[2px] uppercase text-rose-blush/30 shrink-0">
+              over
+            </span>
+            <span class="font-display text-[40px] font-bold text-rose-blush/15 leading-none w-[160px] line-through decoration-rose-blush/10 max-md:text-[28px] max-md:w-[100px]">
+              {c.dismissed}
+            </span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {/* Closing statement */}
+    {(closingHindi || closingEnglish) && (
+      <div class="text-center mb-16">
+        <div class="flex items-center justify-center gap-4 mb-6">
+          <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,transparent,rgba(201,151,62,.4))]" />
+          <svg width="14" height="14" viewBox="0 0 48 48" fill="none" class="text-gold opacity-40">
+            <path d="M24 4C24 4 20 14 20 20C20 26 24 28 24 28C24 28 28 26 28 20C28 14 24 4 24 4Z" fill="currentColor" opacity="0.9"/>
+            <path d="M24 28C24 28 14 24 10 18C6 12 8 6 8 6C8 6 14 10 18 16C22 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+            <path d="M24 28C24 28 34 24 38 18C42 12 40 6 40 6C40 6 34 10 30 16C26 22 24 28 24 28Z" fill="currentColor" opacity="0.7"/>
+            <circle cx="24" cy="28" r="3" fill="currentColor"/>
+          </svg>
+          <div class="h-px flex-1 max-w-[80px] bg-[linear-gradient(90deg,rgba(201,151,62,.4),transparent)]" />
+        </div>
+        {closingHindi && (
+          <p class="font-hindi text-[18px] font-semibold text-rose-blush/50 mb-2 max-md:text-[16px]">
+            {closingHindi}
+          </p>
+        )}
+        {closingEnglish && (
+          <p class="font-body text-[15px] text-[rgba(220,205,215,.5)] italic">
+            "{closingEnglish}"
+          </p>
+        )}
+      </div>
+    )}
+
+    {/* Promise of Quality */}
+    {(promiseTitle || commitments.length > 0) && (
+      <div class="border-t border-rose-blush/10 pt-14">
+        {promiseTitle && (
+          <h3 class="font-heading text-[26px] font-semibold text-snow-petal text-center mb-3 max-md:text-[22px]">{promiseTitle}</h3>
+        )}
+        {promiseText && (
+          <p class="font-body text-[14px] text-[rgba(220,205,215,.45)] text-center mb-10 max-w-[480px] mx-auto leading-[1.7]">
+            {promiseText}
+          </p>
+        )}
+
+        {commitments.length > 0 && (
+          <div class="grid grid-cols-3 gap-6 max-md:grid-cols-1 max-md:gap-5">
+            {commitments.map((item) => {
+              const iconPath = iconPaths[item.icon] || iconPaths.shield;
+              return (
+                <div class="text-center py-6 px-5 rounded-[16px] bg-white/[.04] border border-rose-blush/[.08]">
+                  <div class="w-11 h-11 rounded-xl bg-gold/10 text-gold flex items-center justify-center mx-auto mb-4">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d={iconPath} /></svg>
+                  </div>
+                  <h4 class="font-body text-[14px] font-bold text-snow-petal mb-1">{item.title}</h4>
+                  <span class="font-hindi text-[11px] text-rose-blush/40 block mb-3">{item.hindi}</span>
+                  <p class="font-body text-[13px] text-[rgba(220,205,215,.5)] leading-[1.7]">{item.description}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+
+  <div class="h-0.5 bg-[linear-gradient(90deg,transparent,#C9973E,#D4772C,#C9973E,transparent)] opacity-30" />
+</section>

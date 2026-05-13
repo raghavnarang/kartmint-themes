@@ -1,0 +1,123 @@
+/* ============================================================
+   Nutflick Design Tokens — palette, type scale, spacing
+   Mirrors the @theme declarations in styles.css for use as
+   var(--token) inside custom CSS rules.
+   ============================================================ */
+
+:root {
+  /* Type families */
+  --font-display: "Instrument Serif", "Cormorant Garamond", "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Terracotta (primary) */
+  --terracotta-50:  #faf3ed;
+  --terracotta-100: #f3e3d3;
+  --terracotta-200: #e8c5a4;
+  --terracotta-300: #db9f72;
+  --terracotta-400: #cc7d4f;
+  --terracotta-500: #b85c2e;
+  --terracotta-600: #9d4a23;
+  --terracotta-700: #7d3a1c;
+  --terracotta-800: #5c2a14;
+  --terracotta-900: #3a1a0d;
+
+  /* Forest (secondary) */
+  --forest-50:  #f1f5ed;
+  --forest-100: #dde6d0;
+  --forest-200: #b8c99a;
+  --forest-300: #8aa564;
+  --forest-400: #647d44;
+  --forest-500: #4a5e30;
+  --forest-600: #3a4a25;
+  --forest-700: #2d3a1c;
+  --forest-800: #1f2814;
+  --forest-900: #11160b;
+
+  /* Saffron */
+  --saffron-300: #f4c75a;
+  --saffron-500: #e0a330;
+  --saffron-700: #a3741b;
+
+  /* Berry */
+  --berry-500: #8b2e3a;
+  --berry-700: #5a1d25;
+
+  /* Cream / parchment */
+  --cream-50:  #fbf8f3;
+  --cream-100: #f5efe5;
+  --cream-200: #ebe2d2;
+  --cream-300: #d8c8ad;
+
+  /* Ink (warm-tinted neutrals) */
+  --ink-100: #e8e0d3;
+  --ink-300: #b9ad97;
+  --ink-500: #7a6f5d;
+  --ink-700: #4a4236;
+  --ink-800: #2f2a22;
+  --ink-900: #1a1610;
+
+  /* Semantic aliases */
+  --color-bg: var(--cream-50);
+  --color-bg-elevated: #ffffff;
+  --color-bg-inset: var(--cream-100);
+  --color-fg: var(--ink-700);
+  --color-fg-strong: var(--ink-900);
+  --color-fg-muted: var(--ink-500);
+  --color-fg-subtle: var(--ink-300);
+  --color-fg-on-dark: var(--cream-50);
+  --color-primary: var(--terracotta-500);
+  --color-primary-hover: var(--terracotta-600);
+  --color-secondary: var(--forest-500);
+  --color-accent: var(--saffron-500);
+  --color-border: var(--cream-300);
+  --color-border-strong: var(--ink-700);
+  --color-border-subtle: var(--cream-200);
+  --color-success: #4a7d3a;
+  --color-error: #b03a2e;
+
+  /* Type scale */
+  --text-2xs: 0.6875rem;
+  --text-xs:  0.75rem;
+  --text-sm:  0.875rem;
+  --text-base: 1rem;
+  --text-lg:  1.125rem;
+  --text-xl:  1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+  --text-5xl: 4rem;
+  --text-6xl: 5.5rem;
+  --text-7xl: 7.5rem;
+
+  /* Line heights */
+  --lh-tight: 0.95;
+  --lh-snug: 1.1;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.65;
+
+  /* Radii */
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 9999px;
+
+  /* Shadows (warm-tinted) */
+  --shadow-sm: 0 1px 2px rgba(58, 26, 13, 0.06);
+  --shadow:    0 2px 8px rgba(58, 26, 13, 0.08);
+  --shadow-md: 0 8px 24px rgba(58, 26, 13, 0.10);
+  --shadow-lg: 0 24px 48px rgba(58, 26, 13, 0.14);
+
+  /* Layout */
+  --container-max: 1320px;
+  --container-narrow: 920px;
+  --header-height: 80px;
+  --rule: 1px solid var(--color-border);
+  --rule-strong: 1px solid var(--ink-900);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --dur-slow: 420ms;
+}

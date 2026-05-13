@@ -1,0 +1,85 @@
+---
+import type { ProductWithDetails } from "../types";
+import ProductCard from "../components/ProductCard.astro";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: unknown;
+}
+
+const { config, data } = Astro.props;
+const title = (config.title as string) || "Featured Products";
+const subtitle = (config.subtitle as string) || "";
+const viewAllLink = (config.viewAllLink as string) || "";
+const imageKey = (config.imageKey as string) || "";
+const products = (data ?? []) as ProductWithDetails[];
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+---
+
+{products.length > 0 && (
+  <section class="relative overflow-hidden">
+
+    {/* ── Background image ── */}
+    {imageKey && (
+      <img
+        src={imgUrl(imageKey)}
+        alt=""
+        class="absolute inset-0 w-full h-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    )}
+
+    {/* ── Overlay: dark veil with depth gradient ── */}
+    <div class:list={[
+      "absolute inset-0",
+      imageKey
+        ? "bg-gradient-to-b from-deep-plum/85 via-deep-plum/60 to-deep-plum/85"
+        : "bg-deep-plum",
+    ]} />
+
+    {/* ── Content ── */}
+    <div class="relative z-10">
+
+      {/* Header */}
+      <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6 pt-16 max-lg:pt-10">
+        <div class="w-10 h-0.5 bg-saffron/50 rounded-full mb-5 max-lg:mb-3" />
+        <div class="flex items-end justify-between gap-4 max-lg:flex-col max-lg:items-start max-lg:gap-2">
+          <div>
+            {subtitle && (
+              <span class="font-hindi text-[22px] max-lg:text-base font-semibold text-saffron block mb-1">
+                {subtitle}
+              </span>
+            )}
+            <h2 class="font-display text-[44px] max-lg:text-[28px] font-bold text-white m-0 leading-[1.05]">
+              {title}
+            </h2>
+          </div>
+          {viewAllLink && (
+            <a
+              href={viewAllLink}
+              class="font-body text-[13px] max-lg:text-[12px] font-semibold text-saffron/80 hover:text-saffron no-underline flex items-center gap-1.5 transition-colors group/vlink"
+            >
+              View All Products
+              <svg class="transition-transform group-hover/vlink:translate-x-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Product slider */}
+      <div
+        class="overflow-x-auto scrollbar-hide mt-10 max-lg:mt-6 pb-16 max-lg:pb-10 [--slider-pad:24px] lg:[--slider-pad:max(48px,calc((100vw-1200px)/2))]"
+        style="-webkit-overflow-scrolling:touch"
+      >
+        <div class="flex gap-4 lg:gap-6 w-max" style="padding-left:var(--slider-pad);padding-right:var(--slider-pad)">
+          {products.map((p) => (
+            <ProductCard product={p} variant="slider" r2Url={r2Url} />
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}

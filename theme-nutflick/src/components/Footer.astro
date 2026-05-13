@@ -1,0 +1,117 @@
+---
+import type { NavItem } from "../types";
+
+interface Props {
+  storeName: string;
+  storePhone?: string;
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+}
+
+const {
+  storeName,
+  footerNavItems = [],
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+} = Astro.props;
+
+const currentYear = new Date().getFullYear();
+
+/* Roman numeral year formatter (for the editorial "MMXXV" footer line) */
+function toRoman(num: number): string {
+  const map: [number, string][] = [
+    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"],
+    [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let result = "";
+  let n = num;
+  for (const [value, numeral] of map) {
+    while (n >= value) {
+      result += numeral;
+      n -= value;
+    }
+  }
+  return result;
+}
+
+function navItemHref(item: NavItem): string {
+  switch (item.linkType) {
+    case "page": return item.resourceSlug === "home" ? "/" : `/${item.resourceSlug}`;
+    case "product": return `/products/${item.resourceSlug}`;
+    case "category": return `/categories/${item.resourceSlug}`;
+    case "custom": return item.url || "#";
+  }
+}
+
+function targetAttrs(item: NavItem): Record<string, string> {
+  return item.openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
+const brandName = footerLogoText || storeName;
+const brandDescription = footerDescription || "";
+
+/* Items with children become columns; items without become a single "Links" column */
+const columnItems = footerNavItems.filter((item) => item.children.length > 0);
+const directLinks = footerNavItems.filter((item) => item.children.length === 0);
+
+const defaultStripText = `© ${toRoman(currentYear)} · ${storeName.toUpperCase()}`;
+const copyrightText = footerStripText
+  ? footerStripText.replace(/\{year\}/g, String(currentYear)).replace(/\{storeName\}/g, storeName)
+  : defaultStripText;
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__top">
+      <div class="site-footer__brand">
+        <div class="site-footer__eyebrow" aria-hidden="true">
+          <span>✱</span> A Field Almanac of Nuts &amp; Dates <span>✱</span>
+        </div>
+        <h3>{brandName}<span class="site-footer__brand-dot" aria-hidden="true">.</span></h3>
+        <div class="site-footer__brand-meta" aria-hidden="true">
+          Est. MMXXV · Vol. I · Amritsar &amp; Beyond
+        </div>
+        {brandDescription && <p>{brandDescription}</p>}
+      </div>
+
+      {columnItems.map((col) => (
+        <div class="site-footer__col">
+          <h4>{col.title}</h4>
+          <ul>
+            {col.children.map((child) => (
+              <li>
+                <a href={navItemHref(child)} {...targetAttrs(child)}>{child.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {directLinks.length > 0 && (
+        <div class="site-footer__col">
+          <h4>Links</h4>
+          <ul>
+            {directLinks.map((item) => (
+              <li>
+                <a href={navItemHref(item)} {...targetAttrs(item)}>{item.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+
+    <div class="site-footer__giant">
+      <em>{storeName}</em>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>{copyrightText}</span>
+    </div>
+  </div>
+</footer>

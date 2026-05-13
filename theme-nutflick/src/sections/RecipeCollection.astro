@@ -1,0 +1,119 @@
+---
+/**
+ * Recipe Collection — Field Notes Index.
+ * Almanac-style listing of recipe-tagged blog posts. The first post is the
+ * featured "this week" entry (large square panel + stamp + lead + read link);
+ * remaining posts stack as a numbered ledger of past entries.
+ *
+ * No HTML body interpretation — body lives on /blog/:slug. Section renders
+ * title, excerpt, featured image, tags only.
+ *
+ * Section declares `dataRequirement.kind = "blog_posts"`; store-base's
+ * resolveBlogPosts() returns up to `config.limit` posts filtered by `tag`.
+ */
+
+import type { BlogPost } from "../types";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: BlogPost[] | null | undefined;
+}
+
+const { config, data } = Astro.props;
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+
+const eyebrow = (config.eyebrow as string) || "Section 03 / Field Notes";
+const eyebrowMeta = (config.eyebrowMeta as string) || "VOL. III · KITCHEN ALMANAC";
+const titleHtml = (config.titleHtml as string) || "Quiet recipes for<br /><em>loud weeks.</em>";
+const lead = (config.lead as string) || "";
+const featuredBgTheme = (config.featuredBgTheme as string) || "forest";
+const featuredStampText = (config.featuredStampText as string) || "THIS / WEEK";
+const featuredCtaText = (config.featuredCtaText as string) || "Read this entry →";
+const ctaText = (config.ctaText as string) || "All preparations →";
+const ctaLink = (config.ctaLink as string) || "/blog?tag=recipe";
+
+const posts = (data ?? []) as BlogPost[];
+const featured = posts[0];
+const rest = posts.slice(1);
+
+const ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
+const italicizeLastWord = (title: string) => title.replace(/(\w+)(\W*)$/, "<em>$1</em>$2");
+const stampLines = featuredStampText.split("/").map((s) => s.trim()).filter(Boolean);
+
+const hasPosts = posts.length > 0;
+---
+
+<section class="field-notes" id="field-notes">
+  <div class="container">
+    <div class="eyebrow-row">
+      <span class="t-eyebrow">— {eyebrow}</span>
+      <span class="eyebrow-row__num">{eyebrowMeta}</span>
+    </div>
+
+    <div class="field-notes__head">
+      <h2 class="t-section field-notes__title" set:html={titleHtml} />
+      {lead && <p class="t-lead field-notes__lead">{lead}</p>}
+    </div>
+
+    {!hasPosts && (
+      <div class="field-notes__empty">
+        <p class="field-notes__empty-title">No entries this season.</p>
+        <p class="t-mono field-notes__empty-sub">Check back soon —</p>
+      </div>
+    )}
+
+    {hasPosts && (
+      <div class="field-notes__split">
+        <article class="field-notes__featured">
+          <a class={`field-notes__frame field-notes__frame--${featuredBgTheme}`} href={`/blog/${featured.slug}`}>
+            {featured.featuredImageKey
+              ? <img src={`${r2Url}/${featured.featuredImageKey}`} alt={featured.title} loading="lazy" />
+              : <span class="field-notes__frame-empty">{featured.title}</span>
+            }
+            <span class="field-notes__stamp">
+              {stampLines.map((line) => <span>{line}</span>)}
+            </span>
+          </a>
+          <div class="field-notes__featured-body">
+            <h3 class="field-notes__featured-title" set:html={italicizeLastWord(featured.title)} />
+            {featured.excerpt && (
+              <p class="field-notes__featured-excerpt">
+                <span class="field-notes__dash">—</span>
+                <span>{featured.excerpt}</span>
+              </p>
+            )}
+            {featured.tags && featured.tags.length > 0 && (
+              <p class="field-notes__featured-meta">{featured.tags.join(" · ")}</p>
+            )}
+            <a href={`/blog/${featured.slug}`} class="btn btn--outline field-notes__featured-cta">{featuredCtaText}</a>
+          </div>
+        </article>
+
+        <ol class="field-notes__index">
+          {rest.map((p, i) => (
+            <li class="field-notes__row">
+              <a href={`/blog/${p.slug}`} class="field-notes__row-link">
+                <span class="field-notes__roman">{ROMAN[i + 1] || String(i + 2)}.</span>
+                <span class={`field-notes__thumb${p.featuredImageKey ? "" : " field-notes__thumb--empty"}`}>
+                  {p.featuredImageKey && <img src={`${r2Url}/${p.featuredImageKey}`} alt="" loading="lazy" />}
+                </span>
+                <span class="field-notes__row-body">
+                  <span class="field-notes__row-title" set:html={italicizeLastWord(p.title)} />
+                  {p.tags && p.tags.length > 0 && (
+                    <span class="field-notes__row-meta">{p.tags.join(" · ")}</span>
+                  )}
+                </span>
+                <span class="field-notes__arrow">→</span>
+              </a>
+            </li>
+          ))}
+          <li class="field-notes__row field-notes__row--cta">
+            <a href={ctaLink} class="field-notes__row-link">
+              <span class="field-notes__cta-text"><em>{ctaText}</em></span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    )}
+  </div>
+</section>

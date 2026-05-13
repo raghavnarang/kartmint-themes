@@ -1,0 +1,61 @@
+---
+import type { NavItem, ResolvedSection, PageData, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SectionRenderer from "../components/SectionRenderer.astro";
+
+interface Props {
+  page: PageData;
+  sections: ResolvedSection[];
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  page,
+  sections,
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+---
+
+<BaseLayout
+  title={page.seoTitle || page.title}
+  description={page.seoDescription || undefined}
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  {sections.length > 0 ? (
+    sections.map((section) => (
+      <SectionRenderer section={section} globals={{ logoUrl }} />
+    ))
+  ) : (
+    <div class="container" style="padding: 96px 24px;">
+      <h1 class="t-section">{page.title}</h1>
+      <p class="t-lead t-muted">Page content coming soon.</p>
+    </div>
+  )}
+</BaseLayout>

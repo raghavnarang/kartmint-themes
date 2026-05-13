@@ -1,0 +1,59 @@
+---
+import type { ProductWithDetails } from "../types";
+import ProductCard from "../components/ProductCard.astro";
+
+interface Override {
+  productId: number;
+  tag?: string;
+  tagColor?: "ink" | "saffron" | "berry" | "forest" | "terracotta";
+  bgVariant?: "cream" | "forest" | "terra" | "saffron";
+}
+
+interface Props {
+  config: Record<string, unknown>;
+  data: ProductWithDetails[] | null | undefined;
+}
+
+const { config, data } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 01 / Just Harvested";
+const eyebrowMeta = (config.eyebrowMeta as string) || "";
+const titleHtml = (config.titleHtml as string) || "This week's<br /><em>arrivals.</em>";
+const lead = (config.lead as string) || "";
+
+const overrides = (config.cardOverrides as Override[]) || [];
+const overrideMap = new Map(overrides.map((o) => [o.productId, o]));
+
+const products = data || [];
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+---
+
+{products.length > 0 && (
+  <section class="harvest">
+    <div class="container">
+      <div class="eyebrow-row">
+        <span class="t-eyebrow">— {eyebrow}</span>
+        {eyebrowMeta && <span class="eyebrow-row__num">{eyebrowMeta}</span>}
+      </div>
+      <div class="section__head">
+        <h2 class="t-section" set:html={titleHtml} />
+        {lead && <p class="lead t-lead">{lead}</p>}
+      </div>
+      <div class="h-grid">
+        {products.map((p) => {
+          const o = overrideMap.get(p.id);
+          return (
+            <ProductCard
+              product={p}
+              variant="harvest"
+              r2Url={r2Url}
+              tag={o?.tag}
+              tagColor={o?.tagColor || "ink"}
+              bgVariant={o?.bgVariant || "cream"}
+            />
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}

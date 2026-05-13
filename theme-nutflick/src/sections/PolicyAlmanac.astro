@@ -1,0 +1,130 @@
+---
+interface Article {
+  num?: string;
+  heading?: string;
+  body?: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+
+const chapter = (config.chapter as string) || "Chapter §01 / Policy";
+const volume = (config.volume as string) || "Vol. VII · MMXXV";
+const dateline = (config.dateline as string) || "Filed at the desk · Amritsar";
+
+const titleHtml = (config.titleHtml as string) || "Filed for the <em>record.</em>";
+const subnote = (config.subnote as string) || "";
+const leadHtml = (config.leadHtml as string) || "";
+
+const effectiveLabel = (config.effectiveLabel as string) || "Effective";
+const effectiveDate = (config.effectiveDate as string) || "";
+
+const stampTop = (config.stampTop as string) || "— filed —";
+const stampBig = (config.stampBig as string) || "N°01";
+const stampBot = (config.stampBot as string) || "— on record —";
+
+const articlesEyebrow = (config.articlesEyebrow as string) || "The Articles";
+const articlesEyebrowMeta = (config.articlesEyebrowMeta as string) || "READ AT YOUR OWN PACE";
+
+const rawArticles = (config.articles ?? []) as Article[];
+const articles = rawArticles.filter((a) => (a.heading && a.heading.trim()) || (a.body && a.body.trim()));
+
+const closingHtml = (config.closingHtml as string) || "";
+const signoff = (config.signoff as string) || "— with regards, the desk —";
+const contactLine = (config.contactLine as string) || "";
+
+const romanNumerals = [
+  "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+  "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX",
+  "XXI", "XXII", "XXIII", "XXIV", "XXV",
+];
+---
+
+<section class="p-almanac">
+  {/* ── Masthead ── */}
+  <div class="p-almanac__head">
+    <div class="container container--narrow">
+      <div
+        class="p-almanac__masthead"
+        aria-label="Almanac masthead"
+      >
+        <span>{chapter}</span>
+        <span class="vol" set:html={volume.replace(/\b([IVXLCDM]+)\b/, "<em>$1</em>")} />
+        <span>{dateline}</span>
+      </div>
+
+      <h1 class="p-almanac__title" set:html={titleHtml} />
+      {subnote && <p class="p-almanac__subnote" set:html={subnote} />}
+      {leadHtml && <div class="p-almanac__lead" set:html={leadHtml} />}
+
+      {effectiveDate && (
+        <div class="p-almanac__effective">
+          <span class="p-almanac__effective-label">{effectiveLabel}</span>
+          <span class="p-almanac__effective-rule" />
+          <span class="p-almanac__effective-date">{effectiveDate}</span>
+        </div>
+      )}
+
+      <div class="p-almanac__stamp" aria-hidden="true">
+        <div class="top">{stampTop}</div>
+        <div class="big">{stampBig}</div>
+        <div class="bot">{stampBot}</div>
+      </div>
+    </div>
+  </div>
+
+  {/* ── Articles ── */}
+  {articles.length > 0 && (
+    <div class="p-almanac__body">
+      <div class="container container--narrow">
+        <div class="eyebrow-row p-almanac__articles-eyebrow">
+          <span class="t-eyebrow">— {articlesEyebrow}</span>
+          {articlesEyebrowMeta && <span class="eyebrow-row__num">{articlesEyebrowMeta}</span>}
+        </div>
+
+        <ol class="p-almanac__articles">
+          {articles.map((a, i) => (
+            <li class="p-almanac__article" id={`article-${i + 1}`}>
+              <aside class="p-almanac__article-rail">
+                <span class="num">§ {a.num ?? romanNumerals[i] ?? `${i + 1}`}</span>
+                <span class="dot" aria-hidden="true" />
+              </aside>
+              <div class="p-almanac__article-body">
+                {a.heading && (
+                  <h2 class="p-almanac__article-title">
+                    {a.heading}
+                  </h2>
+                )}
+                {a.body && (
+                  <div class="p-almanac__prose" set:html={a.body} />
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        {closingHtml && (
+          <div class="p-almanac__closing" set:html={closingHtml} />
+        )}
+
+        {(signoff || contactLine) && (
+          <div class="p-almanac__signoff">
+            {signoff && (
+              <div class="p-almanac__signoff-row">
+                <span class="rule" />
+                <em>{signoff}</em>
+                <span class="rule" />
+              </div>
+            )}
+            {contactLine && (
+              <p class="p-almanac__contact" set:html={contactLine} />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+</section>

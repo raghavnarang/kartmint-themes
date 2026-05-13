@@ -1,0 +1,26 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+---
+
+<BaseLayout title="Preview" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+  <div class="max-w-4xl mx-auto px-6 py-12">
+    <h1 class="font-heading text-3xl font-semibold text-deep-plum">Preview</h1>
+    <p class="mt-2 font-body text-dusty">Preview page coming soon.</p>
+  </div>
+</BaseLayout>

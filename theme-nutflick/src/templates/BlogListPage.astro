@@ -1,0 +1,252 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails, BlogPost } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Pagination {
+  currentPage: number;
+  totalPages: number;
+  totalPosts: number;
+}
+
+interface Props {
+  posts: BlogPost[];
+  pagination: Pagination;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  posts,
+  pagination,
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+
+const ROMAN = [
+  "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x",
+  "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx",
+];
+
+function toRoman(n: number): string {
+  return ROMAN[n - 1] || String(n);
+}
+
+function italicizeLast(title: string): string {
+  return title.replace(/(\w+)(\W*)$/, "<em>$1</em>$2");
+}
+
+function formatDateLong(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+function formatDateShort(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).replace(/\s/g, "·");
+}
+function formatMonthYear(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
+}
+
+const featured = posts[0];
+const rest = posts.slice(1);
+
+// Volume tag — derived from current page so each page reads as a folio.
+const volume = pagination.currentPage === 1 ? "I" : toRoman(pagination.currentPage).toUpperCase();
+const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" }).toUpperCase();
+
+const featuredFrameTone = featured && featured.tags && featured.tags.length > 0
+  ? (["forest", "terra", "saffron", "cream"] as const)[(featured.title.charCodeAt(0) || 0) % 4]
+  : "cream";
+
+const pageTitle = pagination.currentPage > 1
+  ? `Field Almanac — Folio ${volume}`
+  : "Field Almanac";
+---
+
+<BaseLayout
+  title={pageTitle}
+  description="Field notes, recipes, and dispatches from the orchard."
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <div class="almanac-bar">
+    <div class="container almanac-bar__row">
+      <span><span class="almanac-bar__title">— Field Almanac</span> <span class="almanac-bar__sep">·</span> Vol. <em>{volume}</em></span>
+      <span>{todayLabel} <span class="almanac-bar__sep">·</span> {pagination.totalPosts} {pagination.totalPosts === 1 ? 'entry' : 'entries'}</span>
+    </div>
+  </div>
+
+  <section class="almanac">
+    <div class="container">
+      <header class="almanac__head">
+        <div class="almanac__head-grid">
+          <div>
+            <span class="t-eyebrow">— Almanac / Field Notes</span>
+            <h1 class="almanac__title" set:html={'Notes from the<br /><em>orchard.</em>'} />
+          </div>
+          <div class="almanac__head-meta">
+            <div>Folio</div>
+            <strong>N°{volume}</strong>
+            <div style="margin-top:14px">{pagination.totalPosts} entries</div>
+            <div>Page {pagination.currentPage} / {Math.max(1, pagination.totalPages)}</div>
+          </div>
+        </div>
+      </header>
+
+      {posts.length === 0 && (
+        <div class="almanac__empty">
+          <div class="almanac__empty-stamp">
+            <span>— filed —</span>
+            <em>nil</em>
+            <span>— {todayLabel.toLowerCase()} —</span>
+          </div>
+          <p class="almanac__empty-title">No entries this season.</p>
+          <p class="almanac__empty-sub">Check back soon —</p>
+        </div>
+      )}
+
+      {featured && (
+        <article class="almanac__featured">
+          <div class="almanac__featured-grid">
+            <a class={`almanac__feature-frame almanac__feature-frame--${featuredFrameTone}`} href={`/blog/${featured.slug}`}>
+              {featured.featuredImageKey ? (
+                <img src={`${r2Url}/${featured.featuredImageKey}`} alt={featured.title} loading="eager" decoding="async" />
+              ) : (
+                <span class="almanac__feature-frame-empty">{featured.title}</span>
+              )}
+              <span class="almanac__feature-stamp">
+                <span>— filed —</span>
+                <em>N°{toRoman(1).toUpperCase()}</em>
+                <span>— {formatMonthYear(featured.publishedAt) || todayLabel.toLowerCase()} —</span>
+              </span>
+              <span class="almanac__feature-roman">i.</span>
+            </a>
+            <div class="almanac__feature-body">
+              <span class="almanac__feature-eyebrow">— Latest entry / This week</span>
+              <h2 class="almanac__feature-title" set:html={italicizeLast(featured.title)} />
+              {featured.excerpt && (
+                <p class="almanac__feature-lead">
+                  <span class="dash">—</span>
+                  <span>{featured.excerpt}</span>
+                </p>
+              )}
+              <div class="almanac__feature-meta">
+                {featured.authorName && <span>By <strong>{featured.authorName}</strong></span>}
+                {featured.publishedAt && <span>{formatDateLong(featured.publishedAt)}</span>}
+                {featured.tags && featured.tags.length > 0 && (
+                  <span>{featured.tags.slice(0, 3).join(" · ")}</span>
+                )}
+              </div>
+              <a href={`/blog/${featured.slug}`} class="btn btn--primary btn--lg almanac__feature-cta">
+                Read this entry
+                <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {rest.length > 0 && (
+        <section class="almanac__index-wrap">
+          <div class="almanac__index-head">
+            <h3>Also in this folio</h3>
+            <span class="count">{rest.length} {rest.length === 1 ? 'entry' : 'entries'}</span>
+          </div>
+          <ol class="almanac__index">
+            {rest.map((p, i) => (
+              <li class="almanac__row">
+                <a href={`/blog/${p.slug}`} class="almanac__row-link">
+                  <span class="almanac__row-roman">{toRoman(i + 2)}.</span>
+                  <span class={`almanac__row-thumb${p.featuredImageKey ? "" : " almanac__row-thumb--empty"}`}>
+                    {p.featuredImageKey && (
+                      <img src={`${r2Url}/${p.featuredImageKey}`} alt="" loading="lazy" decoding="async" />
+                    )}
+                  </span>
+                  <span class="almanac__row-body">
+                    <span class="almanac__row-title" set:html={italicizeLast(p.title)} />
+                    {p.tags && p.tags.length > 0 && (
+                      <span class="almanac__row-meta">{p.tags.slice(0, 4).join(" · ")}</span>
+                    )}
+                  </span>
+                  <span class="almanac__row-date">
+                    {p.publishedAt ? formatDateShort(p.publishedAt) : ""}
+                  </span>
+                  <span class="almanac__row-arrow">→</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+
+          {pagination.totalPages > 1 && (
+            <nav class="almanac__pager" aria-label="Pagination">
+              {pagination.currentPage > 1 ? (
+                <a
+                  href={pagination.currentPage === 2 ? "/blog" : `/blog/page/${pagination.currentPage - 1}`}
+                  class="almanac__pager-side almanac__pager-side--left"
+                  rel="prev"
+                >
+                  <em>←</em>
+                  <span>Previous folio</span>
+                </a>
+              ) : (
+                <span class="almanac__pager-side almanac__pager-side--left" aria-disabled="true">
+                  <em>←</em>
+                  <span>Previous folio</span>
+                </span>
+              )}
+              <span class="almanac__pager-folio">
+                Folio <strong>{toRoman(pagination.currentPage).toUpperCase()}</strong>
+                <span class="sep">/</span>
+                {toRoman(pagination.totalPages).toUpperCase()}
+              </span>
+              {pagination.currentPage < pagination.totalPages ? (
+                <a
+                  href={`/blog/page/${pagination.currentPage + 1}`}
+                  class="almanac__pager-side almanac__pager-side--right"
+                  rel="next"
+                >
+                  <span>Next folio</span>
+                  <em>→</em>
+                </a>
+              ) : (
+                <span class="almanac__pager-side almanac__pager-side--right" aria-disabled="true">
+                  <span>Next folio</span>
+                  <em>→</em>
+                </span>
+              )}
+            </nav>
+          )}
+        </section>
+      )}
+    </div>
+  </section>
+</BaseLayout>

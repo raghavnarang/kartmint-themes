@@ -1,0 +1,42 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CheckoutForm from "../islands/CheckoutForm";
+
+interface Props {
+  apiBase: string;
+  razorpayKeyId: string;
+  r2Url: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  paymentSettings?: { codEnabled: boolean; razorpayEnabled: boolean };
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { apiBase, razorpayKeyId, r2Url, headerNavItems, storeName, storePhone, paymentSettings, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+---
+
+<BaseLayout title="Checkout" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+  <div class="max-w-[1040px] mx-auto px-4 sm:px-6 pt-14 sm:pt-8 pb-10 sm:pb-14">
+    <h1 class="font-heading text-[24px] sm:text-[28px] font-semibold text-deep-plum mb-5 sm:mb-7">Checkout</h1>
+
+    <CheckoutForm
+      client:load
+      apiBase={apiBase}
+      razorpayKeyId={razorpayKeyId}
+      r2Url={r2Url}
+      codEnabled={paymentSettings?.codEnabled ?? true}
+      razorpayEnabled={paymentSettings?.razorpayEnabled ?? true}
+    />
+  </div>
+
+  {/* Razorpay SDK — loaded only on checkout page */}
+  <script is:inline src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</BaseLayout>

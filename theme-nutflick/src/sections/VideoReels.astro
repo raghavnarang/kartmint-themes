@@ -1,0 +1,189 @@
+---
+import type { VideoReelItem } from "../types";
+import type { SectionGlobals } from "../components/SectionRenderer.astro";
+
+interface Props {
+  config: Record<string, unknown>;
+  data: VideoReelItem[] | null | undefined;
+  globals?: SectionGlobals;
+}
+
+const { config, data, globals = {} } = Astro.props;
+const reels = (data || []).filter((r) => r.video.previewKey && r.video.videoKey);
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const logoUrl = globals.logoUrl || "";
+
+const eyebrow = (config.eyebrow as string) || "Section 02 / Reels";
+const titleHtml = (config.titleHtml as string) || "Watch, then<br /><em>add to cart.</em>";
+const sub =
+  (config.sub as string) ||
+  "Short films from our farms, kitchens and customers — every reel links straight to the product on screen. Tap any to shop.";
+
+function formatPrice(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+const reelsPayload = reels.map((r) => ({
+  videoKey: r.video.videoKey,
+  previewKey: r.video.previewKey,
+  title: r.video.title,
+  productId: r.product.id,
+  productName: r.product.name,
+  productShortName: r.product.shortName,
+  productSlug: r.product.slug,
+  productShortDesc: r.product.shortDesc,
+  categoryName: r.product.categoryName,
+  baseUnit: r.product.baseUnit,
+  price: r.defaultVariant.price,
+  mrp: r.defaultVariant.mrp,
+  variantId: r.defaultVariant.id,
+  allVariants: r.allVariants,
+  imageKey: r.primaryImage?.imageKey ?? null,
+  imageAlt: r.primaryImage?.altText ?? null,
+}));
+---
+
+{reels.length > 0 && (
+  <section
+    class="reels"
+    id="reels"
+    data-reels={JSON.stringify(reelsPayload)}
+    data-r2-url={r2Url}
+    data-logo-url={logoUrl}
+  >
+    <span class="reels__wordmark" aria-hidden="true">reels.</span>
+
+    <div class="container">
+      <div class="reels__head">
+        <div class="reels__head-copy">
+          <div class="eyebrow-row">
+            <span class="t-eyebrow">— {eyebrow}</span>
+            <span class="eyebrow-row__num">{pad2(reels.length)} ENTRIES</span>
+          </div>
+          <h2 class="reels__title" set:html={titleHtml} />
+          {sub && <p class="reels__sub">{sub}</p>}
+        </div>
+      </div>
+
+      <ol class="reels__filmstrip" role="list">
+        {reels.map((r, i) => {
+          const previewUrl = `${r2Url}/${r.video.previewKey}`;
+          const displayName = r.product.shortName || r.product.name;
+          const price = formatPrice(r.defaultVariant.price);
+          return (
+            <li class="reel-card" data-reel-index={i}>
+              <button
+                type="button"
+                class="reel-card__btn"
+                aria-label={`Play reel — ${displayName}`}
+                data-reel-trigger
+              >
+                <span class="reel-card__index" aria-hidden="true">N°{pad2(i + 1)}</span>
+
+                <span class="reel-card__frame">
+                  {logoUrl && (
+                    <img
+                      src={logoUrl}
+                      alt=""
+                      class="reel-card__fallback"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <video
+                    class="reel-card__video"
+                    src={previewUrl}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    aria-hidden="true"
+                  />
+                  <span class="reel-card__sheen" aria-hidden="true" />
+                  <span class="reel-card__shade" aria-hidden="true" />
+
+                  <span class="reel-card__live" aria-hidden="true">
+                    <span class="reel-card__pulse" /> Reel
+                  </span>
+
+                  <span class="reel-card__play" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+
+                  <span class="reel-card__caption">
+                    <span class="reel-card__cat">— {r.product.categoryName}</span>
+                    <span class="reel-card__title">{displayName}</span>
+                    <span class="reel-card__meta">
+                      <span class="reel-card__price">{price}</span>
+                      <span class="reel-card__cue">Tap to play</span>
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </section>
+)}
+
+<script>
+  function nfReelsInit() {
+    const sections = document.querySelectorAll<HTMLElement>(".reels[data-reels]");
+    if (!sections.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const v = e.target as HTMLVideoElement;
+          if (e.isIntersecting) {
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    sections.forEach((section) => {
+      const dataAttr = section.getAttribute("data-reels");
+      if (!dataAttr) return;
+      let parsed: any[] | null = null;
+
+      section.querySelectorAll<HTMLVideoElement>(".reel-card__video").forEach((video) => {
+        video.addEventListener(
+          "playing",
+          () => video.classList.add("is-playing"),
+          { once: true }
+        );
+        io.observe(video);
+      });
+
+      section.querySelectorAll<HTMLButtonElement>("[data-reel-trigger]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const card = btn.closest<HTMLElement>(".reel-card");
+          const index = card ? parseInt(card.getAttribute("data-reel-index") || "0", 10) : 0;
+          if (!parsed) {
+            try {
+              parsed = JSON.parse(dataAttr);
+            } catch {
+              parsed = [];
+            }
+          }
+          window.dispatchEvent(
+            new CustomEvent("open-reel-modal", { detail: { index, reels: parsed } })
+          );
+        });
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", nfReelsInit);
+</script>

@@ -1,0 +1,75 @@
+---
+interface BadgeItem {
+  icon: string;
+  title: string;
+  subtitle?: string;
+  imageKey?: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const rawItems = (config.items ?? []) as BadgeItem[];
+const items = rawItems.filter((b) => b.title);
+const layout = (config.layout as string) || "light";
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+
+const iconSvgs: Record<string, string> = {
+  lock: `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/><circle cx="12" cy="16" r="1"/></svg>`,
+  "shield-check": `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>`,
+  scales: `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 21h8"/><path d="M12 3L4 8l2 7h4"/><path d="M12 3l8 5-2 7h-4"/><circle cx="12" cy="3" r="1"/></svg>`,
+  certificate: `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="M9 9l2 2 4-4"/></svg>`,
+  truck: `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
+  "return": `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>`,
+  heart: `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>`,
+};
+---
+
+<section class:list={[
+  "py-14 max-md:py-10",
+  layout === "dark"
+    ? "bg-[linear-gradient(160deg,#1A0E18_0%,#3D1F3A_40%,#2E1D2C_70%,#1A0E18_100%)]"
+    : "bg-pearl/40 border-t border-cloud/60",
+]}>
+  <div class="max-w-[900px] mx-auto px-8 max-md:px-5">
+    <div class:list={[
+      "flex items-start justify-center gap-12 max-md:gap-8 max-sm:flex-col max-sm:items-center",
+      items.length > 3 && "flex-wrap",
+    ]}>
+      {items.map((badge) => (
+        <div class="flex flex-col items-center text-center max-w-[180px]">
+          {/* Icon or uploaded image */}
+          <div class:list={[
+            "w-16 h-16 flex items-center justify-center mb-4",
+            layout === "dark" ? "text-gold/70" : "text-dusty",
+          ]}>
+            {badge.imageKey ? (
+              <img src={imgUrl(badge.imageKey)} alt={badge.title} class="w-12 h-12 object-contain" />
+            ) : (
+              <Fragment set:html={iconSvgs[badge.icon] || iconSvgs.lock} />
+            )}
+          </div>
+          {/* Title */}
+          <span class:list={[
+            "font-body text-[14px] font-bold leading-snug",
+            layout === "dark" ? "text-snow-petal/80" : "text-deep-plum/70",
+          ]}>
+            {badge.title}
+          </span>
+          {/* Subtitle */}
+          {badge.subtitle && (
+            <span class:list={[
+              "font-body text-[12px] mt-1 leading-snug",
+              layout === "dark" ? "text-snow-petal/40" : "text-dusty",
+            ]}>
+              {badge.subtitle}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

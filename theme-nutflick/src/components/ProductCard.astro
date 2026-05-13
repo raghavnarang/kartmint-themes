@@ -1,0 +1,119 @@
+---
+import type { ProductWithDetails } from "../types";
+
+interface Props {
+  product: ProductWithDetails;
+  variant: "harvest" | "buy-again";
+  r2Url: string;
+  /* harvest variant */
+  tag?: string;
+  tagColor?: "ink" | "saffron" | "berry" | "forest" | "terracotta";
+  bgVariant?: "cream" | "forest" | "terra" | "saffron";
+  /* buy-again variant */
+  lastOrdered?: string;
+  timesOrdered?: number;
+}
+
+const {
+  product: p,
+  variant,
+  r2Url,
+  tag,
+  tagColor = "ink",
+  bgVariant = "cream",
+  lastOrdered,
+  timesOrdered,
+} = Astro.props;
+
+const v = p.variants[0];
+const image = p.images[0];
+const href = `/products/${p.slug}`;
+const displayName = p.shortName || p.name;
+const cat = p.categoryName;
+
+function formatPrice(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
+function imgUrl(key: string): string {
+  return `${r2Url}/${key}`;
+}
+
+const priceStr = v ? formatPrice(v.price) : "";
+const weight = (v && v.name && v.name !== "Default") ? v.name : (p.baseUnit || "");
+
+const quickAddPayload = JSON.stringify({
+  productId: p.id,
+  name: p.name,
+  altName: p.altName ?? null,
+  slug: p.slug,
+  image: image?.imageKey ?? null,
+  baseUnit: p.baseUnit,
+  category: p.categoryName,
+  variants: p.variants.map((vr) => ({
+    id: vr.id,
+    name: vr.name,
+    price: vr.price,
+    mrp: vr.mrp,
+  })),
+});
+---
+
+{variant === "harvest" && v && (
+  <a href={href} class:list={["h-card", `h-card--bg-${bgVariant}`]}>
+    <div class="h-card__media">
+      {image ? (
+        <img src={imgUrl(image.imageKey)} alt={image.altText || displayName} loading="lazy" decoding="async" />
+      ) : (
+        <div style="width:60%;height:60%;background:rgba(0,0,0,0.05);border-radius:50%;" aria-hidden="true" />
+      )}
+      {tag && <span class:list={["h-card__tag", `h-card__tag--${tagColor}`]}>{tag}</span>}
+      <button
+        type="button"
+        class="h-card__add js-quick-add"
+        aria-label="Add to cart"
+        data-quick-add={quickAddPayload}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
+    <div class="h-card__info">
+      <div class="h-card__cat">{cat}</div>
+      <div class="h-card__name" set:html={displayName} />
+      <div class="h-card__meta">
+        <span class="h-card__price">{priceStr}</span>
+        {weight && <span class="h-card__weight">/ {weight}</span>}
+      </div>
+    </div>
+  </a>
+)}
+
+{variant === "buy-again" && v && (
+  <a href={href} class="bcard">
+    <div class="bcard__media">
+      {lastOrdered && <span class="bcard__lastorder">{lastOrdered}</span>}
+      {timesOrdered != null && <span class="bcard__times">×{timesOrdered}</span>}
+      {image ? (
+        <img src={imgUrl(image.imageKey)} alt={image.altText || displayName} loading="lazy" decoding="async" />
+      ) : (
+        <div style="width:60%;height:60%;background:rgba(0,0,0,0.05);border-radius:50%;" aria-hidden="true" />
+      )}
+    </div>
+    <div>
+      <div class="bcard__name" set:html={displayName} />
+      <div class="bcard__meta" style="margin-top:8px">
+        <span>{weight}</span>
+        <strong>{priceStr}</strong>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="bcard__add js-quick-add"
+      data-quick-add={quickAddPayload}
+    >
+      <span class="qty"><span>—</span> 1 <span>+</span></span>
+      <span>Add again →</span>
+    </button>
+  </a>
+)}

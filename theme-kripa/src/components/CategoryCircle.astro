@@ -1,0 +1,39 @@
+---
+interface Props {
+  imageKey?: string | null;
+  alt: string;
+  r2Url: string;
+  size?: "sm" | "md" | "lg";
+  dark?: boolean;
+  logoUrl?: string;
+}
+
+const { imageKey, alt, r2Url, size = "md", dark = false, logoUrl } = Astro.props;
+
+const sizeClasses = {
+  sm: "w-[72px] h-[72px] p-[2.5px]",
+  md: "w-[76px] h-[76px] lg:w-[140px] lg:h-[140px] p-[2.5px] lg:p-[3px]",
+  lg: "w-[100px] h-[100px] p-[3px]",
+};
+
+const innerBorderClasses = {
+  sm: "border-2",
+  md: "border-2 lg:border-[2.5px]",
+  lg: "border-2",
+};
+
+const borderColor = dark ? "border-deep-plum" : "border-white";
+const logoFallback = logoUrl || "";
+---
+
+<div class:list={["rounded-full bg-[linear-gradient(135deg,#E8A87C,#D4447C,#8B2FC9,#E8A87C)] shadow-[0_2px_12px_rgba(61,31,58,0.1)]", sizeClasses[size]]}>
+  <div class:list={["w-full h-full rounded-full overflow-hidden", borderColor, innerBorderClasses[size]]}>
+    {imageKey ? (
+      <img src={`${r2Url}/${imageKey}`} alt={alt} class="w-full h-full object-cover" loading="lazy" decoding="async" />
+    ) : logoFallback ? (
+      <img src={logoFallback} alt={alt} class="w-full h-full object-cover" loading="lazy" decoding="async" />
+    ) : (
+      <div class="w-full h-full bg-[linear-gradient(135deg,#FDE8F0,#F5D6E8)]" />
+    )}
+  </div>
+</div>

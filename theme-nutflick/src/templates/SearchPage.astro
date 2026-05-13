@@ -1,0 +1,90 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SearchResults from "../islands/SearchResults";
+
+interface Props {
+  apiBase: string;
+  r2Url: string;
+  popularSearches?: string[];
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  apiBase,
+  r2Url,
+  popularSearches = [],
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const now = new Date();
+const stampMonth = now.toLocaleString("en", { month: "short" }).toLowerCase();
+const stampYear = String(now.getFullYear()).slice(2);
+---
+
+<BaseLayout
+  title="The Index — Search"
+  description="Search the larder — nuts, dates, dried fruits and small-batch staples."
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <section class="scout">
+    <div class="container">
+      <div class="scout__head">
+        <nav class="scout__breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span class="sep">/</span>
+          <span class="here">The Index</span>
+        </nav>
+
+        <div class="scout__masthead">
+          <span class="left">Index <em>№00</em> · The Larder</span>
+          <span class="center">Vol. <em>∞</em> · MMXXV</span>
+          <span class="right">All shelves — {stampMonth} '{stampYear}</span>
+        </div>
+
+        <h1 class="scout__title">
+          What's on the<br />
+          <em>tip of your tongue?</em>
+        </h1>
+
+        <p class="t-lead scout__lead">
+          Type a name, a season, a half-remembered word. We'll comb the shelves for it.
+        </p>
+      </div>
+
+      <SearchResults
+        apiBase={apiBase}
+        r2Url={r2Url}
+        popularSearches={popularSearches}
+        client:load
+      />
+    </div>
+  </section>
+</BaseLayout>

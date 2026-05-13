@@ -1,0 +1,82 @@
+---
+import { ClientRouter } from "astro:transitions";
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import QuickAddModal from "../islands/QuickAddModal";
+import CartDrawer from "../islands/CartDrawer";
+import "../css/styles.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  logoUrl?: string;
+  announcementItems?: AnnouncementItem[];
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { title, description, ogImage, ogType, headerNavItems, storeName = "Store", storePhone, logoUrl, announcementItems, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+const gaMeasurementId = import.meta.env.GA_MEASUREMENT_ID;
+const customerUrl = import.meta.env.PUBLIC_CUSTOMER_URL || "/account";
+const stockCdnUrl = import.meta.env.PUBLIC_R2_URL || "";
+const resolvedLogoUrl = logoUrl || import.meta.env.PUBLIC_LOGO_URL || "";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content={ogType || "website"} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <ClientRouter />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet" />
+    {gaMeasurementId && (
+      <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}></script>
+    )}
+    {gaMeasurementId && (
+      <script define:vars={{ gaMeasurementId }}>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag("js", new Date());
+        gtag("config", gaMeasurementId);
+      </script>
+    )}
+  </head>
+  <body class="min-h-screen flex flex-col bg-snow-petal overflow-x-hidden">
+    <Nav headerNavItems={headerNavItems} storeName={storeName} customerUrl={customerUrl} logoUrl={resolvedLogoUrl} announcementItems={announcementItems} megaMenuProducts={megaMenuProducts} />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer storeName={storeName} storePhone={storePhone} logoUrl={resolvedLogoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} />
+    <script is:inline define:vars={{ stockCdnUrl }}>
+      window.__STOCK_CDN_URL__ = stockCdnUrl;
+    </script>
+    <script src="../js/cart-badge.ts"></script>
+    <script src="../js/cart-add.ts"></script>
+    <script src="../js/stock.ts"></script>
+    <script src="../js/faq.ts"></script>
+    <QuickAddModal client:load r2Url={stockCdnUrl} />
+    <CartDrawer client:load r2Url={stockCdnUrl} />
+  </body>
+</html>

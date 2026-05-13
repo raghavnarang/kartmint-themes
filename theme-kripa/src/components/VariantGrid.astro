@@ -1,0 +1,67 @@
+---
+import type { VariantRow } from "../types";
+
+interface Props {
+  variants: VariantRow[];
+  hints?: (string | null)[];
+}
+
+const { variants, hints = [] } = Astro.props;
+
+function formatPrice(paise: number): string {
+  return Math.round(paise / 100).toLocaleString("en-IN");
+}
+
+function discountPercent(price: number, mrp: number | null): number | null {
+  if (!mrp || mrp <= price) return null;
+  return Math.round(((mrp - price) / mrp) * 100);
+}
+---
+
+<div class="grid grid-cols-3 gap-2.5" id="variant-grid">
+  {variants.map((v, i) => {
+    const disc = discountPercent(v.price, v.mrp);
+    const hint = hints[i] ?? null;
+    return (
+      <button
+        type="button"
+        class:list={[
+          "variant-btn relative rounded-xl border-[1.5px] px-3 py-3 text-left cursor-pointer transition-all duration-200 font-body",
+          i === 0
+            ? "bg-white border-plum shadow-[0_2px_12px_rgba(92,45,94,0.12)]"
+            : "bg-pearl border-transparent hover:border-orchid/20",
+        ]}
+        data-variant-index={i}
+        data-variant-id={v.id}
+        data-price={v.price}
+        data-mrp={v.mrp ?? ""}
+        data-variant-name={v.name}
+        data-sku={v.sku ?? ""}
+        data-hint={hint ?? ""}
+      >
+        <span class="block text-[15px] font-bold text-deep-plum leading-tight mb-1">{v.name}</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[14px] font-bold text-deep-plum">{"\u20B9"}{formatPrice(v.price)}</span>
+          {v.mrp && v.mrp > v.price && (
+            <span class="text-[11px] text-dusty line-through">{"\u20B9"}{formatPrice(v.mrp)}</span>
+          )}
+          {disc && (
+            <span class="text-[9px] font-bold text-white bg-success px-1.5 py-0.5 rounded-md leading-none">{disc}% OFF</span>
+          )}
+        </div>
+      </button>
+    );
+  })}
+</div>
+
+{/* Hint display area - only rendered if any variant has a hint */}
+{hints.some((h) => h) && (
+  <div id="variant-hint" class:list={["mt-2 text-[12px] text-dusty font-body flex items-center gap-1.5 min-h-5", !hints[0] && "invisible"]} aria-live="polite">
+    <svg class="w-3.5 h-3.5 text-orchid shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </svg>
+    <span data-hint-text>{hints[0] || ""}</span>
+  </div>
+)}

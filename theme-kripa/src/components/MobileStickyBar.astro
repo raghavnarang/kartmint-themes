@@ -1,0 +1,67 @@
+---
+interface Props {
+  price: number;
+  mrp: number | null;
+  variantName: string;
+  productId: number;
+  variantId: number;
+  productName: string;
+  productSlug: string;
+  imageKey: string;
+  baseUnit: string;
+}
+
+const { price, mrp, variantName, productId, variantId, productName, productSlug, imageKey, baseUnit } = Astro.props;
+
+function formatPrice(paise: number) {
+  return Math.round(paise / 100).toLocaleString("en-IN");
+}
+
+const priceFmt = formatPrice(price);
+const mrpFmt = mrp ? formatPrice(mrp) : null;
+const disc = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : null;
+---
+
+<div
+  id="mobile-sticky-bar"
+  class="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white border-t border-cloud shadow-[0_-4px_16px_rgba(61,31,58,0.08)]"
+  style="padding-bottom: env(safe-area-inset-bottom, 0px);"
+>
+  <div class="flex items-center justify-between gap-3 px-4 py-3">
+    {/* Left — price + variant info */}
+    <div class="flex flex-col min-w-0">
+      <div class="flex items-center gap-2">
+        <span class="font-body text-[20px] font-bold text-deep-plum leading-none" data-mobile-price>
+          {"\u20B9"}{priceFmt}
+        </span>
+        <span class="font-body text-[12px] text-dusty line-through" data-mobile-mrp style={mrpFmt ? "" : "display:none"}>
+          {mrpFmt ? `\u20B9${mrpFmt}` : ""}
+        </span>
+        <span class="font-body text-[10px] font-bold text-success bg-success/10 px-1.5 py-0.5 rounded-md" data-mobile-discount style={disc ? "" : "display:none"}>
+          {disc ? `${disc}% off` : ""}
+        </span>
+      </div>
+      <span class="font-body text-[11px] text-dusty mt-0.5 truncate" data-mobile-variant>
+        {variantName}
+      </span>
+    </div>
+
+    {/* Right — Add to Cart button */}
+    <button
+      type="button"
+      class="add-to-cart-btn shrink-0 font-body text-[13px] font-bold text-white px-6 py-3 rounded-full cursor-pointer border-none active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+      style="background: linear-gradient(135deg, #5C2D5E, #7A3B6A);"
+      data-product-id={productId}
+      data-variant-id={variantId}
+      data-name={productName}
+      data-slug={productSlug}
+      data-image={imageKey}
+      data-base-unit={baseUnit}
+      data-variant-name={variantName}
+      data-price={price}
+      data-mrp={mrp ?? ""}
+    >
+      Add to Cart
+    </button>
+  </div>
+</div>

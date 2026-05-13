@@ -1,0 +1,135 @@
+---
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const greeting = (config.greeting as string) || "Welcome to";
+const storeName = (config.storeName as string) || "Your Store";
+const hindi = (config.hindi as string) || "";
+const tagline = (config.tagline as string) || "";
+const description = (config.description as string) || "";
+const ctaText = (config.ctaText as string) || "Shop Now";
+const ctaLink = (config.ctaLink as string) || "/products";
+const ctaSecondaryText = (config.ctaSecondaryText as string) || "";
+const ctaSecondaryLink = (config.ctaSecondaryLink as string) || "";
+const spriteKey = (config.spriteKey as string) || "";
+const spriteSize = (config.spriteSize as string) || "medium";
+const layout = (config.layout as string) || "sprite-left";
+
+const sizeMap: Record<string, { col: string; img: string; imgMd: string }> = {
+  small:  { col: "w-[28%] max-md:w-full", img: "max-w-[200px]", imgMd: "max-md:max-w-[160px]" },
+  medium: { col: "w-[35%] max-md:w-full", img: "max-w-[280px]", imgMd: "max-md:max-w-[220px]" },
+  large:  { col: "w-[42%] max-md:w-full", img: "max-w-[380px]", imgMd: "max-md:max-w-[280px]" },
+};
+const sz = sizeMap[spriteSize] || sizeMap.medium;
+const rawHighlights = (config.highlights ?? []) as Array<string | { value: string }>;
+const highlights = rawHighlights.map((h) => typeof h === "string" ? h : h.value).filter(Boolean);
+
+const reversed = layout === "sprite-right";
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+---
+
+<section class="relative overflow-hidden py-12 max-lg:py-8 px-6">
+  {/* Subtle radial glow behind the section */}
+  <div class="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,rgba(253,232,240,0.5),transparent_70%)] pointer-events-none" />
+
+  <div class:list={[
+    "relative z-10 max-w-[1140px] mx-auto flex items-center gap-6 max-lg:gap-4 max-md:flex-col max-md:text-center",
+    reversed ? "flex-row-reverse" : "",
+  ]}>
+
+    {/* ── Sprite column ── */}
+    {spriteKey && (
+      <div class:list={[sz.col, "shrink-0 flex justify-center max-md:mb-2"]}>
+        <div class="relative">
+          {/* Soft circular glow behind sprite */}
+          <div class="absolute inset-[10%] rounded-full bg-[radial-gradient(circle,rgba(212,119,44,0.10)_0%,rgba(253,232,240,0.12)_50%,transparent_70%)] blur-2xl pointer-events-none" />
+          <img
+            src={imgUrl(spriteKey)}
+            alt={storeName}
+            class:list={["relative w-full max-h-105 object-contain drop-shadow-[0_8px_32px_rgba(92,45,94,0.12)]", sz.img, sz.imgMd]}
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+      </div>
+    )}
+
+    {/* ── Text column ── */}
+    <div class:list={["flex-1 min-w-0", !spriteKey && "text-center mx-auto max-w-[640px]"]}>
+
+      {/* Greeting line */}
+      {greeting && (
+        <span class="font-body text-[13px] font-semibold tracking-[2px] uppercase text-saffron block mb-3 max-lg:mb-2">
+          {greeting}
+        </span>
+      )}
+
+      {/* Store name — large display heading */}
+      {storeName && (
+        <h2 class="font-display text-[48px] max-lg:text-[34px] max-md:text-[30px] font-black text-deep-plum leading-[1.05] mb-2">
+          {storeName}
+        </h2>
+      )}
+
+      {/* Hindi subtitle */}
+      {hindi && (
+        <p class="font-hindi text-[22px] max-lg:text-lg font-semibold text-orchid mb-4 opacity-90">
+          {hindi}
+        </p>
+      )}
+
+      {/* Tagline */}
+      {tagline && (
+        <p class="font-display text-[20px] max-lg:text-[17px] font-medium text-deep-plum/70 italic leading-snug mb-5">
+          {tagline}
+        </p>
+      )}
+
+      {/* Description */}
+      {description && (
+        <p class:list={[
+          "font-body text-[14.5px] text-mahak-slate leading-[1.7] mb-6 max-lg:mb-5",
+          spriteKey ? "max-w-135 max-md:max-w-none max-md:mx-auto" : "",
+        ]}>
+          {description}
+        </p>
+      )}
+
+      {/* Offering highlights (chips) */}
+      {highlights.length > 0 && (
+        <div class:list={["flex flex-wrap gap-2 mb-7 max-lg:mb-5", !spriteKey || "max-md:justify-center"]}>
+          {highlights.map((h) => (
+            <span class="inline-flex items-center gap-1.5 font-body text-[12.5px] font-semibold text-deep-plum/80 bg-rose-blush/10 border border-rose-blush/15 rounded-full py-1.5 px-4">
+              <span class="w-1.5 h-1.5 rounded-full bg-saffron shrink-0" />
+              {h}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* CTAs */}
+      <div class:list={["flex items-center gap-4 max-md:justify-center flex-wrap"]}>
+        <a
+          href={ctaLink}
+          class="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-[linear-gradient(135deg,#5C2D5E,#7A3B6A)] text-white font-body text-[13.5px] font-bold no-underline shadow-[0_4px_20px_rgba(92,45,94,0.3)] hover:shadow-[0_6px_24px_rgba(92,45,94,0.4)] hover:-translate-y-0.5 transition-all duration-300 active:scale-[0.97]"
+        >
+          {ctaText}
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+
+        {ctaSecondaryText && ctaSecondaryLink && (
+          <a
+            href={ctaSecondaryLink}
+            class="inline-flex items-center gap-1.5 font-body text-[13px] font-semibold text-saffron no-underline hover:text-deep-saffron transition-colors"
+          >
+            {ctaSecondaryText}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

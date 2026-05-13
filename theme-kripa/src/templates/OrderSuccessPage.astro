@@ -1,0 +1,124 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  apiBase: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { apiBase, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+---
+
+<BaseLayout title="Order Confirmed" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+  <div class="max-w-180 mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-12 sm:pb-16">
+    {/* Success header */}
+    <div class="text-center">
+      <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-success/10 flex items-center justify-center">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="text-success" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+      <h1 class="font-heading text-[28px] sm:text-[34px] font-semibold text-deep-plum">Order Confirmed!</h1>
+      <p class="mt-2 font-body text-dusty text-[14px] sm:text-[15px] leading-relaxed">
+        Thank you for your order. You will receive a confirmation shortly.
+      </p>
+    </div>
+
+    {/* Loading state */}
+    <div id="order-loading" class="mt-8 text-center text-dusty font-body text-sm">
+      Loading order details...
+    </div>
+
+    {/* Order details (hidden until loaded) */}
+    <div id="order-details" class="mt-8 space-y-5 hidden">
+      {/* Order meta */}
+      <div class="rounded-xl border border-cloud bg-snow-petal p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-heading text-[18px] font-semibold text-deep-plum">Order Summary</h2>
+          <span id="order-status" class="text-xs font-medium font-body px-2.5 py-1 rounded-full bg-success/10 text-success"></span>
+        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 font-body text-[13px] sm:text-sm">
+          <dt class="text-dusty">Order Number</dt>
+          <dd class="font-medium text-deep-plum text-right" id="order-number"></dd>
+          <dt class="text-dusty">Date</dt>
+          <dd class="font-medium text-deep-plum text-right" id="order-date"></dd>
+          <dt class="text-dusty">Payment</dt>
+          <dd class="font-medium text-deep-plum text-right" id="order-payment"></dd>
+        </dl>
+      </div>
+
+      {/* Items */}
+      <div class="rounded-xl border border-cloud bg-snow-petal p-5">
+        <h2 class="font-heading text-[18px] font-semibold text-deep-plum mb-3">Items Ordered</h2>
+        <div id="order-items" class="divide-y divide-cloud"></div>
+      </div>
+
+      {/* Price breakdown */}
+      <div class="rounded-xl border border-cloud bg-snow-petal p-5">
+        <h2 class="font-heading text-[18px] font-semibold text-deep-plum mb-3">Price Details</h2>
+        <dl id="price-breakdown" class="space-y-2 font-body text-[13px] sm:text-sm"></dl>
+        <div class="border-t border-cloud mt-3 pt-3 flex justify-between font-body text-sm font-semibold text-deep-plum">
+          <span>Total</span>
+          <span id="order-total"></span>
+        </div>
+      </div>
+
+      {/* Delivery address */}
+      <div class="rounded-xl border border-cloud bg-snow-petal p-5">
+        <h2 class="font-heading text-[18px] font-semibold text-deep-plum mb-3">Delivery Address</h2>
+        <p class="font-body text-sm text-charcoal" id="order-customer-name"></p>
+        <p class="font-body text-sm text-dusty mt-1" id="order-address"></p>
+        <p class="font-body text-sm text-dusty" id="order-phone"></p>
+      </div>
+    </div>
+
+    {/* Error state (hidden by default) */}
+    <div id="order-error" class="mt-8 text-center hidden">
+      <p class="font-body text-dusty text-sm">Could not load order details.</p>
+    </div>
+
+    <div class="text-center mt-8">
+      <a
+        href="/"
+        class="inline-block py-3 px-8 font-body text-sm font-semibold bg-plum text-white rounded-lg shadow-btn-primary transition-all hover:bg-deep-plum"
+      >
+        Continue Shopping
+      </a>
+    </div>
+  </div>
+
+  {/* Templates for dynamic content */}
+  <template id="tpl-order-item">
+    <div class="flex justify-between py-2.5 font-body text-[13px] sm:text-sm">
+      <div>
+        <span class="text-charcoal font-medium" data-name></span>
+        <span class="text-dusty text-xs ml-1" data-variant></span>
+        <span class="text-dusty ml-1" data-qty></span>
+      </div>
+      <span class="text-deep-plum font-medium whitespace-nowrap" data-line-total></span>
+    </div>
+  </template>
+
+  <template id="tpl-price-row">
+    <div class="flex justify-between">
+      <dt class="text-dusty" data-label></dt>
+      <dd class="font-medium text-deep-plum" data-value></dd>
+    </div>
+  </template>
+
+  {/* Pass API base to the module script */}
+  <script is:inline define:vars={{ apiBase }}>
+    window.__API_BASE__ = apiBase;
+  </script>
+  <script src="../js/order-success.ts"></script>
+</BaseLayout>

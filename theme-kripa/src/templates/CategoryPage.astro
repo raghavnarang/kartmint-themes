@@ -1,0 +1,133 @@
+---
+import type { NavItem, CategoryRow, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import CategoryCircle from "../components/CategoryCircle.astro";
+import LoadMoreProducts from "../islands/LoadMoreProducts";
+
+interface PaginationMeta {
+  totalPages: number;
+  totalProducts: number;
+  pageSize: number;
+  hasMore: boolean;
+  nextPageUrl: string | null;
+}
+
+interface Props {
+  category: CategoryRow;
+  products: ProductWithDetails[];
+  pagination?: PaginationMeta;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { category, products, pagination, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const hasImage = !!category.imageKey;
+const totalProducts = pagination?.totalProducts ?? products.length;
+---
+
+<BaseLayout title={category.name} description={category.description || undefined} headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+
+  {/* Hero — split layout: text left, image right */}
+  <section class="relative overflow-hidden -mt-[104px] max-md:-mt-[68px] pt-[136px] max-md:pt-[130px] pb-10 max-md:pb-7 bg-[linear-gradient(135deg,#1A0E18_0%,#3D1F3A_35%,#2A1528_65%,#2E1D2C_100%)]">
+    {/* Ambient glows */}
+    <div class="absolute top-[10%] left-[25%] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(201,151,62,.08)_0%,transparent_70%)] blur-[50px]" />
+    <div class="absolute -bottom-[20%] right-[10%] w-[250px] h-[250px] rounded-full bg-[radial-gradient(circle,rgba(155,77,130,.06)_0%,transparent_70%)] blur-[40px]" />
+
+    <div class="relative z-2 max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      {/* Breadcrumb */}
+      <nav class="flex items-center gap-1.5 text-[12px] font-body overflow-x-auto whitespace-nowrap mb-6 max-md:mb-4">
+        <a href="/" class="text-rose-blush/50 hover:text-gold transition-colors cursor-pointer no-underline">Home</a>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-rose-blush/30 shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
+        <a href="/products" class="text-rose-blush/50 hover:text-gold transition-colors cursor-pointer no-underline">Products</a>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-rose-blush/30 shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
+        <span class="text-rose-blush font-semibold">{category.name}</span>
+      </nav>
+
+      <div class="flex items-center gap-6 max-md:gap-4">
+        {/* Instagram-style circle image */}
+        {hasImage && (
+          <div class="shrink-0">
+            <CategoryCircle imageKey={category.imageKey} alt={category.name} r2Url={r2Url} size="lg" dark />
+          </div>
+        )}
+
+        {/* Text side */}
+        <div class="flex-1 min-w-0">
+          <h1 class="font-display text-[40px] max-md:text-[26px] font-bold text-snow-petal mb-1.5 leading-tight">{category.name}</h1>
+
+          {category.description && (
+            <p class="font-body text-[14px] max-md:text-[12px] text-[rgba(220,205,215,.6)] max-w-[520px] leading-[1.6] mb-3 max-md:mb-2 line-clamp-2">
+              {category.description}
+            </p>
+          )}
+
+          <span class="inline-flex items-center gap-1.5 font-body text-[11px] font-bold tracking-[.5px] text-rose-blush/80 bg-white/[.08] backdrop-blur-[6px] border border-white/[.1] rounded-full py-1.5 px-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="opacity-60"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            {totalProducts} {totalProducts === 1 ? "Product" : "Products"}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    {/* Bottom gold accent */}
+    <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-[linear-gradient(90deg,transparent,#C9973E,#D4772C,#C9973E,transparent)] opacity-30" />
+  </section>
+
+  {/* Product grid */}
+  <section class="py-8 max-md:py-5 bg-snow-petal">
+    <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      {/* Toolbar — result count */}
+      <div class="flex items-center justify-between gap-4 mb-6 max-md:mb-4">
+        <span class="font-body text-[13px] text-dusty whitespace-nowrap">
+          Showing {totalProducts} {totalProducts === 1 ? "product" : "products"}
+        </span>
+      </div>
+
+      {products.length > 0 ? (
+        <>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-5">
+            {products.map((p) => (
+              <ProductCard product={p} variant="grid" r2Url={r2Url} />
+            ))}
+          </div>
+          {pagination && pagination.hasMore && (
+            <LoadMoreProducts
+              client:visible
+              nextPageUrl={pagination.nextPageUrl}
+              totalProducts={pagination.totalProducts}
+              pageSize={pagination.pageSize}
+              r2Url={r2Url}
+            />
+          )}
+        </>
+      ) : (
+        <div class="py-20 max-md:py-12 text-center">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-[linear-gradient(135deg,#FDE8F0,#F5D6E8)] flex items-center justify-center">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9B4D82" stroke-width="1.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              <line x1="8" y1="11" x2="14" y2="11"/>
+            </svg>
+          </div>
+          <h3 class="font-heading text-[22px] font-semibold text-deep-plum mb-2">No products found</h3>
+          <p class="font-body text-[14px] text-dusty mb-6 max-w-[360px] mx-auto leading-relaxed">
+            We couldn't find any products in this category. Check back soon for new arrivals.
+          </p>
+          <a href="/products" class="font-body text-[13px] font-bold text-white bg-[linear-gradient(135deg,#5C2D5E,#7A3B6A)] rounded-lg px-5 py-2.5 no-underline shadow-[0_4px_16px_rgba(92,45,94,0.15)]">
+            Browse All Products
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

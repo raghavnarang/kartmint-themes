@@ -1,0 +1,57 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SearchResults from "../islands/SearchResults";
+
+interface Props {
+  apiBase: string;
+  r2Url: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+  popularSearches?: string[];
+}
+
+const { apiBase, r2Url, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts, popularSearches } = Astro.props;
+---
+
+<BaseLayout title="Search" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+
+  {/* Search hero — negative margin covers nav spacer so body bg-snow-petal doesn't peek through */}
+  <section class="relative overflow-hidden bg-[linear-gradient(135deg,#1A0E18_0%,#3D1F3A_35%,#2A1528_65%,#2E1D2C_100%)] -mt-[104px] max-md:-mt-[68px] pt-[160px] max-md:pt-[108px] pb-10 max-md:pb-7">
+    {/* Ambient glows */}
+    <div class="absolute top-[10%] left-[25%] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(201,151,62,.08)_0%,transparent_70%)] blur-[50px]" />
+    <div class="absolute -bottom-[20%] right-[10%] w-[250px] h-[250px] rounded-full bg-[radial-gradient(circle,rgba(155,77,130,.06)_0%,transparent_70%)] blur-[40px]" />
+
+    <div class="relative z-2 max-w-[720px] mx-auto px-6 text-center">
+      <div class="inline-flex items-center gap-2.5 mb-4 max-md:mb-3">
+        <div class="w-6 h-px bg-gold/60" />
+        <span class="font-body text-[11px] font-bold tracking-[2.5px] uppercase text-gold/80">Search</span>
+        <div class="w-6 h-px bg-gold/60" />
+      </div>
+
+      <h1 class="font-display text-[36px] max-md:text-[26px] font-bold text-snow-petal mb-2 leading-tight">
+        Find Your <span class="italic text-rose-blush">Sacred Fragrance</span>
+      </h1>
+      <p class="font-body text-[14px] text-[rgba(220,205,215,.6)] mb-2 max-md:text-[13px]">
+        Search across attars, perfumes, incense & more
+      </p>
+    </div>
+
+    <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-[linear-gradient(90deg,transparent,#C9973E,#D4772C,#C9973E,transparent)] opacity-30" />
+  </section>
+
+  {/* Search results */}
+  <section class="py-8 max-md:py-5 bg-snow-petal">
+    <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      <SearchResults apiBase={apiBase} r2Url={r2Url} popularSearches={popularSearches} client:load />
+    </div>
+  </section>
+</BaseLayout>

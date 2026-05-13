@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import NotFound from "../components/NotFound.astro";
+const props = Astro.props as any;
+---
+
+<BaseLayout {...props} title="Cart">
+  <NotFound
+    eyebrow="Cart"
+    title="Your cart lives in the drawer"
+    message="The full cart page is on the way. Use the cart drawer to review items and proceed to checkout."
+    homeLabel="Continue shopping"
+  />
+</BaseLayout>

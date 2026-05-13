@@ -1,0 +1,55 @@
+---
+interface Pillar {
+  num?: string;
+  title?: string;
+  sub?: string;
+  body?: string;
+  fold?: "saffron" | "terra" | "forest" | "berry" | "none";
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 03 / The Foundation";
+const eyebrowMeta = (config.eyebrowMeta as string) || "THREE THINGS WE INSIST ON";
+const titleHtml =
+  (config.titleHtml as string) || "Three pillars,<br />one <em>standing rule.</em>";
+const lead = (config.lead as string) || "";
+
+const pillars = (config.pillars as Pillar[] | undefined) ?? [];
+---
+
+<section class="a-pillars">
+  <div class="container">
+    <div class="eyebrow-row">
+      <span class="t-eyebrow">— {eyebrow}</span>
+      {eyebrowMeta && <span class="eyebrow-row__num">{eyebrowMeta}</span>}
+    </div>
+
+    <div class="section__head">
+      <h2 class="t-section" set:html={titleHtml} />
+      {lead && <p class="t-lead t-muted">{lead}</p>}
+    </div>
+
+    {pillars.length > 0 && (
+      <div class="a-pillars__grid">
+        {pillars.map((p, i) => {
+          const fold = p.fold && p.fold !== "none" ? p.fold : null;
+          return (
+            <article class:list={["a-pillars__card", fold && `a-pillars__card--fold-${fold}`]}>
+              {fold && <span class="a-pillars__fold" aria-hidden="true" />}
+              <div class="a-pillars__num">{p.num ?? String(i + 1).padStart(2, "0")}</div>
+              <div class="a-pillars__rule" />
+              <h3 class="a-pillars__title" set:html={p.title ?? ""} />
+              {p.sub && <span class="a-pillars__sub">— {p.sub}</span>}
+              {p.body && <p class="a-pillars__body">{p.body}</p>}
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </div>
+</section>

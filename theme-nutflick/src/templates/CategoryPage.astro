@@ -1,0 +1,210 @@
+---
+import type { NavItem, AnnouncementItem, CategoryRow, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import LoadMoreProducts from "../islands/LoadMoreProducts";
+
+interface PaginationMeta {
+  totalPages: number;
+  totalProducts: number;
+  pageSize: number;
+  hasMore: boolean;
+  nextPageUrl: string | null;
+  currentPage?: number;
+}
+
+interface Props {
+  category: CategoryRow;
+  products: ProductWithDetails[];
+  pagination?: PaginationMeta;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  category,
+  products,
+  pagination,
+  headerNavItems,
+  storeName,
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const totalProducts = pagination?.totalProducts ?? products.length;
+const totalPages = pagination?.totalPages ?? 1;
+const currentPage = pagination?.currentPage ?? 1;
+const pageSize = pagination?.pageSize ?? products.length;
+const showingNow = Math.min(currentPage * pageSize, totalProducts);
+
+const BG_CYCLE = ["cream", "forest", "terra", "saffron"] as const;
+type BgVariant = typeof BG_CYCLE[number];
+
+const hasImage = !!category.imageKey;
+
+const now = new Date();
+const stampMonth = now.toLocaleString("en", { month: "short" }).toLowerCase();
+const stampYear = String(now.getFullYear()).slice(2);
+
+// Editorial shelf number — derived deterministically from category id so
+// the same category always carries the same shelf imprint.
+const shelfNo = String((category.id % 99) + 1).padStart(2, "0");
+
+const seoTitle = `${category.name} — The Larder`;
+const seoDescription = category.description || `Browse our full selection of ${category.name.toLowerCase()}.`;
+---
+
+<BaseLayout
+  title={seoTitle}
+  description={seoDescription}
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <section class="larder larder--category">
+    <div class="container">
+      <div class="larder__head">
+        <nav class="larder__breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span class="sep">/</span>
+          <a href="/products">All Products</a>
+          <span class="sep">/</span>
+          <span class="here">{category.name}</span>
+        </nav>
+
+        <div class="larder__masthead">
+          <span class="left">Shelf <em>№{shelfNo}</em> · {category.name}</span>
+          <span class="center">Vol. <em>∞</em> · MMXXV</span>
+          <span class="right">Stocked fresh — {stampMonth} '{stampYear}</span>
+        </div>
+
+        <h1 class="larder__title">
+          A close look at<br />
+          <em>{category.name.toLowerCase()}.</em>
+        </h1>
+
+        <div class="larder__intro">
+          <p class="t-lead larder__lead">
+            {category.description || `The ${category.name.toLowerCase()} shelf — small batches, named farms, nothing here we wouldn't bring home. Take what tempts.`}
+          </p>
+          {totalProducts > 0 && (
+            <span class="larder__chip">
+              <strong>{totalProducts}</strong>
+              <span>{totalProducts === 1 ? "Item · on this shelf" : "Items · on this shelf"}</span>
+            </span>
+          )}
+        </div>
+
+        {hasImage ? (
+          <figure class="larder__polaroid" aria-hidden="true">
+            <span class="larder__polaroid-tape" aria-hidden="true"></span>
+            <div class="larder__polaroid-photo">
+              <img
+                src={`${r2Url}/${category.imageKey}`}
+                alt=""
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+            <figcaption>
+              <span class="cap-num">№{shelfNo}</span>
+              <span class="cap-name"><em>{category.name}</em></span>
+            </figcaption>
+          </figure>
+        ) : (
+          totalProducts > 0 && (
+            <div class="larder__stamp" aria-hidden="true">
+              <span class="top">on shelf</span>
+              <span class="big">N°{String(totalProducts).padStart(2, "0")}</span>
+              <span class="bot">{stampMonth} '{stampYear}</span>
+            </div>
+          )
+        )}
+
+        {totalProducts > 0 && (
+          <div class="larder__ledger">
+            <span>Page <em>{String(currentPage).padStart(2, "0")}</em> / {String(totalPages).padStart(2, "0")}</span>
+            <span class="rule"></span>
+            <span>Showing <em>{showingNow}</em> of <em>{totalProducts}</em></span>
+            <span class="rule"></span>
+            <span>Sorted — <em>featured first</em></span>
+          </div>
+        )}
+      </div>
+
+      <div class="larder__grid">
+        {products.length > 0 ? (
+          <>
+            <div class="h-grid">
+              {products.map((p, i) => (
+                <ProductCard
+                  product={p}
+                  variant="harvest"
+                  r2Url={r2Url}
+                  bgVariant={BG_CYCLE[i % BG_CYCLE.length] as BgVariant}
+                />
+              ))}
+            </div>
+
+            {pagination && pagination.hasMore && pagination.nextPageUrl && (
+              <LoadMoreProducts
+                client:visible
+                nextPageUrl={pagination.nextPageUrl}
+                totalProducts={pagination.totalProducts}
+                pageSize={pagination.pageSize}
+                initialPage={currentPage}
+                totalPages={pagination.totalPages}
+                r2Url={r2Url}
+                bgOffset={products.length}
+              />
+            )}
+
+            {pagination && !pagination.hasMore && totalProducts > pageSize && (
+              <div class="larder__end">
+                <p class="quote">— end of the {category.name.toLowerCase()} shelf —</p>
+                <span class="mono">All {totalProducts} shown</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div class="larder__empty">
+            <div class="stamp">
+              <em>nil</em>
+              <span>shelf {shelfNo}</span>
+            </div>
+            <p class="quote">This shelf is <em>empty</em>.</p>
+            <p class="sub">— Check back next harvest —</p>
+            <a href="/products" class="btn btn--outline">
+              Back to the larder
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

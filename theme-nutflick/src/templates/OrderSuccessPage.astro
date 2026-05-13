@@ -1,0 +1,226 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  apiBase: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  apiBase,
+  headerNavItems,
+  storeName = "Nutflick",
+  storePhone,
+  announcementItems,
+  logoUrl,
+  footerNavItems,
+  footerLogoText,
+  footerDescription,
+  footerStripText,
+  megaMenuProducts,
+} = Astro.props;
+
+const now = new Date();
+const year = now.getFullYear();
+const issueLabel = now.toLocaleDateString("en-GB", { month: "short", day: "2-digit" }).toUpperCase();
+---
+
+<BaseLayout
+  title="Order Confirmed"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <section class="op">
+    <div class="container">
+      <header class="op__head">
+        <div class="op__head-copy">
+          <div class="eyebrow-row">
+            <span class="t-eyebrow">— Section 05 / Confirmed</span>
+            <span class="eyebrow-row__num">VOL · {year}</span>
+          </div>
+          <h1 class="op__title">
+            Sealed and<br />
+            <em>signed.</em>
+          </h1>
+          <p class="op__lead">
+            Filed under <em>yours</em>. Your receipt is below — we'll have an email on the way and the kitchen is already weighing the parcel.
+          </p>
+        </div>
+
+        <div class="op__masthead" aria-label="Order metadata">
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Issue</span>
+            <span class="op__mast-val">{issueLabel}</span>
+          </div>
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Almanac</span>
+            <span class="op__mast-val"><em>{storeName}</em></span>
+          </div>
+          <div class="op__mast-cell">
+            <span class="op__mast-lbl">— Step</span>
+            <span class="op__mast-val">Done · 03/03</span>
+          </div>
+        </div>
+
+        <div class="op__stamp op__stamp--saffron" aria-hidden="true">
+          <div class="op__stamp-inner">
+            <span>— Nutflick</span>
+            <span class="op__stamp-mark" id="op-stamp-mark">Filed.</span>
+            <span id="op-stamp-sub">Confirmed</span>
+            <span>{year}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* Loading */}
+      <div id="op-loading" class="op-state">
+        <div class="op-state__mark">
+          <span class="op-state__spinner" aria-hidden="true"></span>
+          <span>—</span>
+          <em>Pulling your receipt</em>
+        </div>
+        <p class="op-state__lead">Just a moment while we fetch the order details.</p>
+      </div>
+
+      {/* Details */}
+      <div id="op-details" class="op__grid hidden">
+        {/* LEFT — receipt */}
+        <article class="op-receipt" aria-labelledby="op-order-number">
+          <div class="op-receipt__head">
+            <span class="op-receipt__head-eye">— Order ledger</span>
+            <h2 class="op-receipt__head-num" id="op-order-number">—</h2>
+            <span class="op-receipt__pill" id="op-status-pill">—</span>
+          </div>
+
+          <div class="op-receipt__meta">
+            <div class="op-receipt__meta-cell">
+              <span class="op-receipt__meta-lbl">— Placed</span>
+              <span class="op-receipt__meta-val" id="op-meta-date">—</span>
+            </div>
+            <div class="op-receipt__meta-cell">
+              <span class="op-receipt__meta-lbl">— Payment</span>
+              <span class="op-receipt__meta-val" id="op-meta-payment">—</span>
+            </div>
+            <div class="op-receipt__meta-cell">
+              <span class="op-receipt__meta-lbl">— Pieces</span>
+              <span class="op-receipt__meta-val" id="op-meta-items">—</span>
+            </div>
+          </div>
+
+          <div class="op-receipt__section">
+            <span class="op-receipt__sec-eye">— Manifest</span>
+            <ul class="op-receipt__items" id="op-items"></ul>
+          </div>
+
+          <div class="op-receipt__section">
+            <span class="op-receipt__sec-eye">— Tally</span>
+            <div class="op-receipt__totals" id="op-breakdown"></div>
+            <div class="op-receipt__row op-receipt__row--big">
+              <span class="op-receipt__row-lbl">Total</span>
+              <span class="op-receipt__row-rule" aria-hidden="true"></span>
+              <span class="op-receipt__row-val" id="op-total">—</span>
+            </div>
+          </div>
+        </article>
+
+        {/* RIGHT — address + next steps */}
+        <div>
+          <aside class="op-ship" aria-labelledby="op-ship-name">
+            <span class="op-ship__corner" aria-hidden="true">
+              Postage<em>paid</em>
+            </span>
+            <span class="op-ship__eye">— Ship to</span>
+            <h2 class="op-ship__name" id="op-ship-name">—</h2>
+            <p class="op-ship__lines" id="op-ship-line1">—</p>
+            <p class="op-ship__lines" id="op-ship-line2">—</p>
+            <p class="op-ship__phone" id="op-ship-phone">—</p>
+          </aside>
+
+          <div class="op-next">
+            <span class="op-next__eye">— What's next</span>
+            <ul class="op-next__list">
+              <li class="op-next__item">
+                <span class="op-next__num">01</span>
+                <span class="op-next__txt">A confirmation email is on its way — keep an eye on the <em>spam fold</em> too.</span>
+              </li>
+              <li class="op-next__item">
+                <span class="op-next__num">02</span>
+                <span class="op-next__txt">We hand-pack within <em>24 hours</em> from the kitchen.</span>
+              </li>
+              <li class="op-next__item">
+                <span class="op-next__num">03</span>
+                <span class="op-next__txt">Tracking link arrives the moment your parcel <em>leaves the door</em>.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Error */}
+      <div id="op-error" class="op-state hidden">
+        <div class="op-state__mark">
+          <span>—</span>
+          <em>Receipt mislaid</em>
+        </div>
+        <p class="op-state__lead">
+          We couldn't pull up the order details from this link. If you placed the order, the confirmation email has the full receipt.
+        </p>
+      </div>
+
+      {/* CTA */}
+      <div class="op-cta">
+        <p class="op-cta__copy">Plenty more in the <em>almanac</em>.</p>
+        <div class="op-cta__btns">
+          <a href="/" class="op-btn op-btn--primary">
+            Back to the harvest <em>→</em>
+          </a>
+          <a href="/products" class="op-btn op-btn--outline">Browse all products</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Templates for dynamic content */}
+  <template id="tpl-op-item">
+    <li class="op-receipt__item">
+      <span class="op-receipt__item-num" data-num></span>
+      <span class="op-receipt__item-name">
+        <span data-name></span>
+        <span class="op-receipt__item-variant" data-variant></span>
+      </span>
+      <span class="op-receipt__item-qty" data-qty></span>
+      <span class="op-receipt__item-line" data-line></span>
+    </li>
+  </template>
+
+  <template id="tpl-op-row">
+    <div class="op-receipt__row">
+      <span class="op-receipt__row-lbl" data-row-label></span>
+      <span class="op-receipt__row-rule" aria-hidden="true"></span>
+      <span class="op-receipt__row-val" data-row-val></span>
+    </div>
+  </template>
+
+  <script is:inline define:vars={{ apiBase }}>
+    window.__API_BASE__ = apiBase;
+  </script>
+  <script src="../js/order-success.ts"></script>
+</BaseLayout>

@@ -1,0 +1,696 @@
+---
+import type {
+  NavItem, ProductWithDetails, CategoryRow, AnnouncementItem,
+  ProductVideoRow, CompanionProduct, BrandStoryData,
+  CustomTab, FaqItem, TestimonialData,
+  TrustBadge, UspHighlight, DeliveryInfoItem, PaymentMethodItem,
+  ProductAttribute,
+} from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { ICON_MAP } from "../icons";
+
+interface Props {
+  product: ProductWithDetails;
+  category: CategoryRow | null;
+  apiBase: string;
+  r2Url: string;
+  videos: ProductVideoRow[];
+  attributes: ProductAttribute[];
+  trustBadges: TrustBadge[];
+  uspHighlights: UspHighlight[];
+  deliveryInfo: DeliveryInfoItem[];
+  paymentMethods: PaymentMethodItem[];
+  testimonial: TestimonialData | null;
+  faqs: FaqItem[];
+  brandStory: BrandStoryData | null;
+  fbtEnabled: boolean;
+  companions: CompanionProduct[];
+  relatedProducts: ProductWithDetails[];
+  customTabs: CustomTab[];
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  product, category, r2Url, videos,
+  attributes, trustBadges, uspHighlights, deliveryInfo, paymentMethods,
+  testimonial, faqs, brandStory, fbtEnabled, companions,
+  relatedProducts, customTabs,
+  headerNavItems, storeName, storePhone, announcementItems, logoUrl,
+  footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts,
+} = Astro.props;
+
+const firstVariant = product.variants[0];
+const altName = product.altName;
+const shortName = product.shortName;
+const displayName = shortName || product.name;
+
+// Italicize last 1-2 words for editorial accent
+function wrapEm(name: string): string {
+  const trimmed = name.trim();
+  const parts = trimmed.split(/\s+/);
+  if (parts.length <= 1) return `<em>${trimmed}</em>`;
+  if (parts.length <= 3) {
+    const last = parts.pop();
+    return `${parts.join(" ")} <em>${last}</em>`;
+  }
+  const last = parts.pop();
+  const second = parts.pop();
+  return `${parts.join(" ")} <em>${second} ${last}</em>`;
+}
+const titleHtml = wrapEm(displayName);
+
+// Variant data for client-side
+const variantData = product.variants.map((v) => ({
+  id: v.id,
+  name: v.name,
+  price: v.price,
+  mrp: v.mrp,
+  sku: v.sku,
+}));
+
+const firstImage = product.images[0];
+const inStock = product.variants.some((v) => !v.trackInventory || v.stockQuantity > 0 || v.allowBackorder);
+
+// Pre-compute per-variant flags in frontmatter (avoids `<=` token in JSX expression context)
+const variantFlags = product.variants.map((v) => ({
+  oos: !!(v.trackInventory && v.stockQuantity < 1 && !v.allowBackorder),
+  disc: v.mrp && v.mrp > v.price ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0,
+}));
+
+// Pick a stage tone based on category id (deterministic visual variety)
+const stageTones = ["", "--forest", "--saffron", "--terra"];
+const stageTone = stageTones[product.categoryId % stageTones.length];
+
+// FBT total + savings
+const fbtTotal = (firstVariant?.price ?? 0)
+  + companions.reduce((sum, c) => sum + (c.selectedVariant?.price ?? 0), 0);
+const fbtMrpTotal = (firstVariant?.mrp ?? firstVariant?.price ?? 0)
+  + companions.reduce((sum, c) => sum + (c.selectedVariant?.mrp ?? c.selectedVariant?.price ?? 0), 0);
+const fbtSaving = Math.max(0, fbtMrpTotal - fbtTotal);
+
+// FBT bundle items for cart add
+const fbtItems = firstVariant ? [
+  {
+    productId: product.id,
+    variantId: firstVariant.id,
+    name: product.name,
+    variantName: firstVariant.name,
+    slug: product.slug,
+    price: firstVariant.price,
+    image: firstImage?.imageKey || "",
+    baseUnit: product.baseUnit || "",
+  },
+  ...companions.map((c) => ({
+    productId: c.product.id,
+    variantId: c.selectedVariant.id,
+    name: c.product.name,
+    variantName: c.selectedVariant.name,
+    slug: c.product.slug,
+    price: c.selectedVariant.price,
+    image: c.product.images[0]?.imageKey || "",
+    baseUnit: c.product.baseUnit || "",
+  })),
+] : [];
+
+// JSON-LD
+const offers = product.variants.map((v) => {
+  const offer: Record<string, unknown> = {
+    "@type": "Offer",
+    name: v.name,
+    price: (v.price / 100).toFixed(2),
+    priceCurrency: "INR",
+    availability: "https://schema.org/InStock",
+  };
+  if (v.sku) offer.sku = v.sku;
+  return offer;
+});
+const jsonLd: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  description: product.shortDesc || product.seoDescription || "",
+  image: product.images.map((img) => `${r2Url}/${img.imageKey}`),
+  offers: offers.length === 1 ? offers[0] : offers,
+};
+if (firstVariant?.sku) jsonLd.sku = firstVariant.sku;
+
+function fmt(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}
+function toRoman(num: number): string {
+  const map: [number, string][] = [
+    [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
+  ];
+  let n = num;
+  let out = "";
+  for (const [val, sym] of map) {
+    while (n >= val) { out += sym; n -= val; }
+  }
+  return out;
+}
+
+const initialDisc = variantFlags[0]?.disc ?? 0;
+
+// CategoryName fallback for eyebrow
+const eyebrowCat = category?.name || product.categoryName;
+const categorySlug = category?.slug;
+
+// USPs — fall back to trustBadges if no uspHighlights
+const usps = (uspHighlights && uspHighlights.length > 0)
+  ? uspHighlights.slice(0, 3).map((u) => ({ icon: u.icon, title: u.title, sub: u.description }))
+  : trustBadges.slice(0, 3).map((t) => ({ icon: t.icon, title: t.title, sub: t.subtitle }));
+
+// Stamp text: short, editorial. Use first tag if available, else fall back.
+const tagsRaw = (product as any).tags;
+const tags: string[] = Array.isArray(tagsRaw)
+  ? tagsRaw
+  : (typeof tagsRaw === "string" ? (() => { try { return JSON.parse(tagsRaw); } catch { return []; } })() : []);
+const stampText = tags[0] || "Fresh stock";
+---
+
+<BaseLayout
+  title={product.seoTitle || product.name}
+  description={product.seoDescription || product.shortDesc || undefined}
+  ogImage={firstImage ? `${r2Url}/${firstImage.imageKey}` : undefined}
+  ogType="product"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <!-- Editorial masthead -->
+  <div class="pp-masthead">
+    <div class="container">
+      <div class="pp-masthead__row">
+        <span class="pp-masthead__col">— Volume {new Date().getFullYear()} / Issue {String(product.id).padStart(2, "0")}</span>
+        <span class="pp-masthead__sep" aria-hidden="true" />
+        <span class="pp-masthead__col">{eyebrowCat}</span>
+        <span class="pp-masthead__sep" aria-hidden="true" />
+        {firstVariant?.sku && <span class="pp-masthead__col" data-sku>SKU {firstVariant.sku}</span>}
+        <span class="pp-masthead__sep" aria-hidden="true" />
+        <span class:list={["pp-masthead__stock", !inStock && "pp-masthead__stock--out"]}>
+          <span class="pp-masthead__dot" aria-hidden="true" />
+          {inStock ? "In stock today" : "Sold out"}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breadcrumbs -->
+  <nav class="pp-crumbs" aria-label="Breadcrumb">
+    <div class="container">
+      <a href="/">Home</a>
+      <span class="pp-crumbs__sep">/</span>
+      {category && (
+        <>
+          <a href={`/categories/${categorySlug}`}>{category.name}</a>
+          <span class="pp-crumbs__sep">/</span>
+        </>
+      )}
+      <span class="pp-crumbs__current">{displayName}</span>
+    </div>
+  </nav>
+
+  <!-- Hero: Gallery + Info -->
+  <section
+    class="pp-hero"
+    data-pp-root
+    data-product-id={product.id}
+    data-product-name={product.name}
+    data-product-slug={product.slug}
+    data-base-unit={product.baseUnit || ""}
+    data-image={firstImage?.imageKey || ""}
+    data-variants={JSON.stringify(variantData)}
+  >
+    <div class="container">
+      <div class="pp-hero__split">
+
+        <!-- Gallery -->
+        <div class="pp-gallery">
+          <div class:list={["pp-gallery__stage", stageTone && `pp-gallery__stage${stageTone}`]}>
+            <div class="pp-gallery__media">
+              {product.images.length === 0 && videos.length === 0 && (
+                <span class="pp-gallery__empty">{displayName.charAt(0)}</span>
+              )}
+              {product.images.map((img, i) => (
+                <img
+                  class:list={["pp-gallery__img", i === 0 && "is-active"]}
+                  data-main-key={img.imageKey}
+                  src={`${r2Url}/${img.imageKey}`}
+                  alt={img.altText || displayName}
+                  loading={i === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                />
+              ))}
+              {videos.map((vid) => (
+                <video
+                  class:list={["pp-gallery__video", product.images.length === 0 && "is-active"]}
+                  data-main-key={vid.videoKey}
+                  src={`${r2Url}/${vid.videoKey}`}
+                  poster={`${r2Url}/${vid.previewKey}`}
+                  controls
+                  playsinline
+                  preload="metadata"
+                />
+              ))}
+            </div>
+
+            <div class="pp-gallery__stamp" aria-hidden="true">
+              <span>Hand</span>
+              <span class="big">picked</span>
+              <span>{stampText}</span>
+            </div>
+
+            <span class="pp-gallery__page">— {String(1).padStart(2, "0")} / {String(product.images.length || 1).padStart(2, "0")}</span>
+          </div>
+
+          {(product.images.length > 1 || videos.length > 0) && (
+            <div class="pp-gallery__thumbs">
+              {product.images.map((img, i) => (
+                <button
+                  type="button"
+                  class:list={["pp-gallery__thumb", i === 0 && "is-active"]}
+                  data-thumb-key={img.imageKey}
+                  aria-label={`View image ${i + 1}`}
+                >
+                  <img src={`${r2Url}/${img.imageKey}`} alt="" loading="lazy" />
+                </button>
+              ))}
+              {videos.map((vid) => (
+                <button
+                  type="button"
+                  class="pp-gallery__thumb pp-gallery__thumb--video"
+                  data-video-key={vid.videoKey}
+                  aria-label={vid.title || "Play video"}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <!-- Info -->
+        <div class="pp-info">
+          <div class="pp-info__eyebrow-row">
+            <span class="t-eyebrow">— Section 01 / {eyebrowCat}</span>
+            <span class="pp-info__eyebrow-meta">Hand-packed</span>
+          </div>
+
+          {altName && <p class="pp-info__alt">{altName}</p>}
+
+          <h1 class="pp-info__title" set:html={titleHtml} />
+
+          {product.shortDesc && (
+            <p class="pp-info__short">{product.shortDesc}</p>
+          )}
+
+          <div class="pp-info__rule" aria-hidden="true" />
+
+          {product.variants.length > 1 && (
+            <div class="pp-variants">
+              <div class="pp-variants__head">
+                <span class="pp-variants__label">— Choose your jar</span>
+                <span class="pp-variants__sku">{product.variants.length} sizes</span>
+              </div>
+              <div class="pp-variants__grid">
+                {product.variants.map((v, i) => (
+                  <button
+                    type="button"
+                    class:list={["pp-variant", i === 0 && "is-active", variantFlags[i].oos && "pp-variant--oos"]}
+                    data-variant-idx={i}
+                    disabled={variantFlags[i].oos}
+                  >
+                    <span class="pp-variant__name" set:html={wrapEm(v.name)} />
+                    <span class="pp-variant__price">
+                      {fmt(v.price)}
+                      {v.mrp && v.mrp > v.price && (
+                        <span class="pp-variant__mrp">{fmt(v.mrp)}</span>
+                      )}
+                    </span>
+                    {variantFlags[i].disc > 0 && <span class="pp-variant__disc">−{variantFlags[i].disc}%</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div class="pp-price">
+            <span class="pp-price__amount" data-price-amount set:html={firstVariant ? wrapEm(fmt(firstVariant.price)) : ""} />
+            {firstVariant?.mrp && firstVariant.mrp > firstVariant.price && (
+              <span class="pp-price__mrp" data-price-mrp>{fmt(firstVariant.mrp)}</span>
+            )}
+            {firstVariant?.mrp && firstVariant.mrp > firstVariant.price ? (
+              <span class="pp-price__disc" data-price-disc>{initialDisc}% off</span>
+            ) : (
+              <span class="pp-price__disc" data-price-disc style="display:none;" />
+            )}
+          </div>
+          <p class="pp-price__per" data-price-per>— per {firstVariant?.name || product.baseUnit || "unit"}</p>
+
+          <div class="pp-cta">
+            <div class="pp-qty" role="group" aria-label="Quantity">
+              <button type="button" data-qty-minus aria-label="Decrease quantity" disabled>−</button>
+              <span class="pp-qty__value" data-qty-value>1</span>
+              <button type="button" data-qty-plus aria-label="Increase quantity">+</button>
+            </div>
+            <button type="button" class="pp-cta__add" data-add-cart>
+              <svg class="pp-cta__add-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 7h14l-1.4 12.5a1 1 0 0 1-1 .9H7.4a1 1 0 0 1-1-.9L5 7Z" />
+                <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+              </svg>
+              <span>Add to basket</span>
+            </button>
+          </div>
+
+          <button type="button" class="pp-cta__buy" data-buy-now>
+            Buy it now
+            <svg class="arrow" width="18" height="12" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="1" y1="7" x2="20" y2="7" />
+              <polyline points="14 1 20 7 14 13" />
+            </svg>
+          </button>
+
+          <p class="pp-tax">Inclusive of all taxes · Ships in 24 hours</p>
+
+          {usps.length > 0 && (
+            <div class="pp-usp">
+              {usps.map((u) => (
+                <div class="pp-usp__item">
+                  <svg class="pp-usp__icon" viewBox="0 0 24 24" set:html={ICON_MAP[u.icon] || ICON_MAP.leaf} />
+                  <span class="pp-usp__title" set:html={u.title} />
+                  <span class="pp-usp__sub">{u.sub}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {testimonial && (
+            <aside class="pp-postcard">
+              <div class="pp-postcard__stamp" aria-hidden="true">
+                <span>From</span>
+                <em>India</em>
+                <span>·</span>
+              </div>
+              <p class="pp-postcard__quote">
+                <em>“</em>{testimonial.text}<em>”</em>
+              </p>
+              <div class="pp-postcard__sig">— {testimonial.author}</div>
+            </aside>
+          )}
+
+          {deliveryInfo.length > 0 && (
+            <div class="pp-delivery">
+              {deliveryInfo.slice(0, 4).map((d) => (
+                <span class="pp-delivery__item">
+                  <svg class="pp-delivery__icon" viewBox="0 0 24 24" set:html={ICON_MAP[d.icon] || ICON_MAP.truck} />
+                  <span set:html={d.text} />
+                </span>
+              ))}
+            </div>
+          )}
+
+          {paymentMethods.length > 0 && (
+            <div class="pp-pay">
+              <span class="pp-pay__label">— Accepted</span>
+              {paymentMethods.map((p) => (
+                <span class="pp-pay__chip">{p.label}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Description body — drop-cap editorial -->
+  {product.description && (
+    <section class="pp-body">
+      <div class="container">
+        <div class="pp-body__grid">
+          <aside class="pp-body__sticky">
+            <div class="pp-body__roman"><em>02.</em></div>
+            <span class="pp-body__label">— Field notes</span>
+          </aside>
+          <div class="pp-body__prose" set:html={product.description} />
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Custom tabs -->
+  {customTabs.length > 0 && (
+    <section class="pp-tabs">
+      <div class="container">
+        <div class="pp-tabs__list" role="tablist">
+          {customTabs.map((t, i) => (
+            <button
+              type="button"
+              class:list={["pp-tabs__btn", i === 0 && "is-active"]}
+              data-tab={`tab-${i}`}
+              role="tab"
+            >
+              <span class="pp-tabs__num"><em>{toRoman(i + 1)}.</em></span>
+              {t.title}
+            </button>
+          ))}
+        </div>
+        {customTabs.map((t, i) => (
+          <div
+            class:list={["pp-tabs__panel", i === 0 && "is-active"]}
+            data-tab-panel={`tab-${i}`}
+            role="tabpanel"
+            set:html={t.content}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Brand story -->
+  {brandStory && (
+    <section class="pp-brand">
+      <div class="container">
+        <div class="pp-brand__grid">
+          <div class="pp-brand__panel">
+            <p class="pp-brand__panel-text">
+              {brandStory.hindiTitle ? (
+                <span set:html={brandStory.hindiTitle} />
+              ) : (
+                <>From the <em>field</em>, to your <em>jar.</em></>
+              )}
+            </p>
+          </div>
+          <div>
+            {brandStory.overline && (
+              <span class="pp-brand__eyebrow">— {brandStory.overline}</span>
+            )}
+            {brandStory.title && (
+              <h2 class="pp-brand__title" set:html={wrapEm(brandStory.title)} />
+            )}
+            {brandStory.paragraph1 && (
+              <p class="pp-brand__copy">{brandStory.paragraph1}</p>
+            )}
+            {brandStory.paragraph2 && (
+              <p class="pp-brand__copy">{brandStory.paragraph2}</p>
+            )}
+            {brandStory.stats && brandStory.stats.length > 0 && (
+              <div class="pp-brand__stats">
+                {brandStory.stats.map((s) => (
+                  <div>
+                    <div class="pp-brand__stat-num"><em>{s.value}</em></div>
+                    <div class="pp-brand__stat-lbl">{s.en}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Attributes ledger -->
+  {attributes.length > 0 && (
+    <section class="pp-attrs">
+      <div class="container">
+        <div class="pp-attrs__head">
+          <span class="t-eyebrow">— Section 03 / Particulars</span>
+          <h2 class="pp-attrs__title">The fine <em>print.</em></h2>
+        </div>
+        <ul class="pp-attrs__list">
+          {attributes.map((attr, i) => (
+            <li class="pp-attrs__row">
+              <span class="pp-attrs__roman">{toRoman(i + 1)}.</span>
+              <span class="pp-attrs__label">{attr.label}</span>
+              <span class="pp-attrs__value">{attr.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- Frequently bought together -->
+  {fbtEnabled && companions.length > 0 && firstVariant && (
+    <section class="pp-fbt">
+      <div class="container">
+        <div class="eyebrow-row">
+          <span class="t-eyebrow">— Section 04 / Pair it with</span>
+          <span class="eyebrow-row__num">A complete pantry</span>
+        </div>
+        <div class="section__head">
+          <h2 class="t-section">Buy the <em>bundle.</em></h2>
+        </div>
+
+        <div class="pp-fbt__equation">
+          <a class="pp-fbt__item pp-fbt__item--anchor" href={`/products/${product.slug}`}>
+            <span class="pp-fbt__disc">
+              {firstImage ? (
+                <img src={`${r2Url}/${firstImage.imageKey}`} alt={displayName} loading="lazy" />
+              ) : null}
+            </span>
+            <span class="pp-fbt__item-name" set:html={wrapEm(shortName || product.name)} />
+            <span class="pp-fbt__item-price">{fmt(firstVariant.price)}</span>
+          </a>
+          {companions.map((c) => {
+            const cImg = c.product.images[0];
+            return (
+              <>
+                <span class="pp-fbt__op" aria-hidden="true">+</span>
+                <a class="pp-fbt__item" href={`/products/${c.product.slug}`}>
+                  <span class="pp-fbt__disc">
+                    {cImg ? (
+                      <img src={`${r2Url}/${cImg.imageKey}`} alt={c.product.name} loading="lazy" />
+                    ) : null}
+                  </span>
+                  <span class="pp-fbt__item-name" set:html={wrapEm(c.product.shortName || c.product.name)} />
+                  <span class="pp-fbt__item-price">{fmt(c.selectedVariant.price)}</span>
+                </a>
+              </>
+            );
+          })}
+          <span class="pp-fbt__op pp-fbt__op--eq" aria-hidden="true">=</span>
+          <div class="pp-fbt__sum">
+            <div class="pp-fbt__sum-block">
+              <span class="pp-fbt__sum-label">— Bundle total</span>
+              <span class="pp-fbt__sum-row">
+                <span class="pp-fbt__sum-total"><em>{fmt(fbtTotal)}</em></span>
+                {fbtSaving > 0 && (
+                  <span class="pp-fbt__sum-mrp">{fmt(fbtMrpTotal)}</span>
+                )}
+              </span>
+              {fbtSaving > 0 && (
+                <span class="pp-fbt__sum-save">Save {fmt(fbtSaving)}</span>
+              )}
+            </div>
+            <button type="button" class="pp-fbt__sum-cta" data-fbt-add data-fbt-items={JSON.stringify(fbtItems)}>
+              <span class="pp-fbt__sum-cta-label">Add to basket</span>
+              <svg class="arrow" width="16" height="11" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="1" y1="7" x2="20" y2="7" />
+                <polyline points="14 1 20 7 14 13" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- FAQ -->
+  {faqs.length > 0 && (
+    <section class="pp-faq">
+      <div class="container">
+        <div class="pp-faq__head">
+          <div>
+            <span class="t-eyebrow">— Section 05 / Asked & answered</span>
+            <h2 class="pp-faq__title">Reader's <em>questions.</em></h2>
+          </div>
+          <p class="pp-faq__lead">Everything readers wrote in to ask about this jar — answered without fluff.</p>
+        </div>
+        <ul class="pp-faq__list">
+          {faqs.map((f, i) => (
+            <li class="pp-faq__item">
+              <button type="button" class="pp-faq__btn" data-faq-toggle aria-expanded="false">
+                <span class="pp-faq__roman">{toRoman(i + 1)}.</span>
+                <span class="pp-faq__q">{f.question}</span>
+                <span class="pp-faq__sign" aria-hidden="true">+</span>
+              </button>
+              <div class="pp-faq__a"><p set:html={f.answer} /></div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- Related products -->
+  {relatedProducts.length > 0 && (
+    <section class="pp-related">
+      <div class="container">
+        <div class="eyebrow-row">
+          <span class="t-eyebrow">— Section 06 / From the same harvest</span>
+          <span class="eyebrow-row__num">More to explore</span>
+        </div>
+        <div class="section__head">
+          <h2 class="t-section">You might also <em>love.</em></h2>
+        </div>
+        <div class="h-grid">
+          {relatedProducts.slice(0, 4).map((rp) => (
+            <ProductCard product={rp} variant="harvest" r2Url={r2Url} bgVariant="cream" />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Mobile sticky bar -->
+  {firstVariant && (
+    <div class="pp-sticky" data-pp-sticky>
+      <div class="pp-sticky__price">
+        <span class="pp-sticky__lbl" aria-hidden="true">
+          <span class="pp-sticky__pulse" />
+          <span data-sticky-per>per {firstVariant.name || product.baseUnit || "unit"}</span>
+        </span>
+        <span class="pp-sticky__row">
+          <span class="pp-sticky__amount" data-sticky-amount set:html={wrapEm(fmt(firstVariant.price))} />
+          {firstVariant.mrp && firstVariant.mrp > firstVariant.price ? (
+            <span class="pp-sticky__mrp" data-sticky-mrp>{fmt(firstVariant.mrp)}</span>
+          ) : (
+            <span class="pp-sticky__mrp" data-sticky-mrp style="display:none;" />
+          )}
+        </span>
+      </div>
+      <div class="pp-sticky__qty" role="group" aria-label="Quantity">
+        <button type="button" data-sticky-qty-minus aria-label="Decrease quantity" disabled>−</button>
+        <span class="pp-sticky__qty-value" data-sticky-qty-value>1</span>
+        <button type="button" data-sticky-qty-plus aria-label="Increase quantity">+</button>
+      </div>
+      <button type="button" class="pp-sticky__cta" data-sticky-add>
+        <span class="pp-sticky__cta-label">Add to basket</span>
+        <svg class="arrow" width="16" height="12" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="1" y1="7" x2="20" y2="7" />
+          <polyline points="14 1 20 7 14 13" />
+        </svg>
+      </button>
+    </div>
+  )}
+
+  <script src="../js/product-page.ts"></script>
+</BaseLayout>

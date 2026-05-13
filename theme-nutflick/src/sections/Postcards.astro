@@ -1,0 +1,50 @@
+---
+interface Postcard {
+  quoteHtml: string;
+  sig: string;
+  meta?: string;
+  rating?: number;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+  data?: unknown;
+}
+
+const { config } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 04 / The Letterbox";
+const titleHtml = (config.titleHtml as string) || "Notes from the <em>kitchen.</em>";
+const stampLabel = (config.stampLabel as string) || "NUTFLICK";
+const cards = (config.cards as Postcard[]) || [];
+
+function stars(n: number = 5): string {
+  const safe = Math.max(0, Math.min(5, n));
+  return "★ ".repeat(safe).trim();
+}
+---
+
+{cards.length > 0 && (
+  <section class="postcards">
+    <div class="container">
+      <div class="postcards__head">
+        <div class="t-eyebrow">— {eyebrow}</div>
+        <h2 class="postcards__title" set:html={titleHtml} />
+      </div>
+      <div class="postcards__grid">
+        {cards.map((c) => (
+          <div class="postcard">
+            <div class="postcard__stamp">
+              <span>{stampLabel}</span>
+              <em>★</em>
+              <span>{stars(c.rating ?? 5)}</span>
+            </div>
+            <div class="postcard__quote" set:html={c.quoteHtml} />
+            <div class="postcard__sig">{c.sig}</div>
+            {c.meta && <div class="postcard__meta">{c.meta}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

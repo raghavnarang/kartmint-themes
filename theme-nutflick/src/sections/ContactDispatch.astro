@@ -1,0 +1,212 @@
+---
+/**
+ * Contact Dispatch Desk.
+ * Almanac-style contact info: address panel + ledger of channels (phone,
+ * email, whatsapp, hours), framed map embed, and a closing "promise" panel
+ * stamped on ink-900. Single section so the admin builds the contact page
+ * with just hero + dispatch.
+ */
+
+interface ContactItem {
+  icon?: string;
+  label: string;
+  value: string;
+  linkUrl?: string;
+  linkType?: "none" | "same" | "external";
+}
+
+interface HoursRow {
+  days: string;
+  time: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+
+const eyebrow = (config.eyebrow as string) || "Section 02 / Where to find us";
+const eyebrowMeta = (config.eyebrowMeta as string) || "DISPATCH · TELEGRAPH · POST";
+const titleHtml = (config.titleHtml as string) || "Letters land at the<br /><em>desk by noon.</em>";
+const lead = (config.lead as string) || "";
+
+const addressPanelTheme = (config.addressPanelTheme as string) || "forest";
+const addressEyebrow = (config.addressEyebrow as string) || "Our address";
+const addressLines = (config.addressLines as string) || "";
+const addressFootnote = (config.addressFootnote as string) || "";
+const hoursEyebrow = (config.hoursEyebrow as string) || "Open hours";
+const hoursRows = (config.hoursRows as HoursRow[]) || [];
+const hoursClosing = (config.hoursClosing as string) || "";
+
+const indexEyebrow = (config.indexEyebrow as string) || "Reach us by";
+const items = (config.items as ContactItem[]) || [];
+
+const whatsappNumber = (config.whatsappNumber as string) || "";
+const whatsappText = (config.whatsappText as string) || "WhatsApp the desk";
+const whatsappNote = (config.whatsappNote as string) || "";
+
+const mapEmbedUrl = (config.mapEmbedUrl as string) || "";
+const mapEyebrow = (config.mapEyebrow as string) || "Find us";
+const mapCaption = (config.mapCaption as string) || "";
+
+const promiseTitleHtml = (config.promiseTitleHtml as string) || "";
+const promiseBody = (config.promiseBody as string) || "";
+const promiseClosing = (config.promiseClosing as string) || "";
+const promiseStampTop = (config.promiseStampTop as string) || "— promise —";
+const promiseStampBig = (config.promiseStampBig as string) || "N°01";
+const promiseStampBot = (config.promiseStampBot as string) || "— by hand —";
+
+const ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+
+function whatsappUrl(num: string): string {
+  const digits = num.replace(/\D/g, "");
+  return `https://wa.me/${digits.startsWith("91") ? digits : "91" + digits}`;
+}
+
+function isExternal(item: ContactItem): boolean {
+  if (item.linkType === "external") return true;
+  if (!item.linkUrl) return false;
+  return item.linkUrl.startsWith("http") || item.linkUrl.startsWith("https");
+}
+
+const addressLineList = addressLines.split("\n").map((s) => s.trim()).filter(Boolean);
+
+const ICONS: Record<string, string> = {
+  phone: `<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`,
+  email: `<rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.6"/>`,
+  whatsapp: `<path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9.5c0-.8.6-1.5 1.4-1.5h.4l1.2 2.4-1 1a6 6 0 0 0 3 3l1-1 2.4 1.2v.4c0 .8-.7 1.4-1.5 1.4A7.5 7.5 0 0 1 9 9.5z" fill="currentColor"/>`,
+  clock: `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+  pin: `<path d="M12 21s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>`,
+  instagram: `<rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor"/>`,
+  calendar: `<rect x="3" y="5" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+};
+---
+
+<section class="c-dispatch">
+  <div class="container">
+    <div class="eyebrow-row">
+      <span class="t-eyebrow">— {eyebrow}</span>
+      <span class="eyebrow-row__num">{eyebrowMeta}</span>
+    </div>
+
+    <div class="c-dispatch__head">
+      <h2 class="t-section c-dispatch__title" set:html={titleHtml} />
+      {lead && <p class="t-lead c-dispatch__lead">{lead}</p>}
+    </div>
+
+    <div class="c-dispatch__split">
+      <article class={`c-dispatch__address c-dispatch__address--${addressPanelTheme}`}>
+        <div class="c-dispatch__address-eyebrow">— {addressEyebrow}</div>
+        {addressLineList.length > 0 && (
+          <div class="c-dispatch__address-lines">
+            {addressLineList.map((l, i) => (
+              <span class:list={["c-dispatch__address-line", { "is-name": i === 0 }]}>{l}</span>
+            ))}
+          </div>
+        )}
+        {addressFootnote && <p class="c-dispatch__address-foot">{addressFootnote}</p>}
+
+        {hoursRows.length > 0 && (
+          <div class="c-dispatch__hours">
+            <div class="c-dispatch__hours-eyebrow">— {hoursEyebrow}</div>
+            <ul class="c-dispatch__hours-list">
+              {hoursRows.map((r) => (
+                <li>
+                  <span class="days">{r.days}</span>
+                  <span class="rule" aria-hidden="true"></span>
+                  <span class="time">{r.time}</span>
+                </li>
+              ))}
+            </ul>
+            {hoursClosing && <p class="c-dispatch__hours-closing">{hoursClosing}</p>}
+          </div>
+        )}
+      </article>
+
+      <article class="c-dispatch__index">
+        <div class="c-dispatch__index-eyebrow">— {indexEyebrow}</div>
+        <ol class="c-dispatch__rows">
+          {items.map((it, i) => {
+            const iconKey = it.icon && ICONS[it.icon] ? it.icon : "phone";
+            const external = isExternal(it);
+            const Tag = it.linkUrl ? "a" : "div";
+            return (
+              <li class="c-dispatch__row">
+                <Tag
+                  class="c-dispatch__row-link"
+                  href={it.linkUrl || undefined}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                >
+                  <span class="c-dispatch__roman">{ROMAN[i] || String(i + 1)}.</span>
+                  <span class="c-dispatch__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                      <Fragment set:html={ICONS[iconKey]} />
+                    </svg>
+                  </span>
+                  <span class="c-dispatch__row-body">
+                    <span class="c-dispatch__row-label">{it.label}</span>
+                    <span class="c-dispatch__row-value">{it.value}</span>
+                  </span>
+                  {it.linkUrl && <span class="c-dispatch__arrow" aria-hidden="true">→</span>}
+                </Tag>
+              </li>
+            );
+          })}
+        </ol>
+
+        {whatsappNumber && (
+          <div class="c-dispatch__cta">
+            {whatsappNote && <p class="c-dispatch__cta-note">{whatsappNote}</p>}
+            <a
+              class="btn btn--primary btn--lg c-dispatch__cta-btn"
+              href={whatsappUrl(whatsappNumber)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {whatsappText}
+              <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+        )}
+      </article>
+    </div>
+
+    {mapEmbedUrl && (
+      <div class="c-dispatch__map">
+        <div class="c-dispatch__map-cap">
+          <span class="t-eyebrow">— {mapEyebrow}</span>
+          {mapCaption && <span class="c-dispatch__map-caption">{mapCaption}</span>}
+        </div>
+        <div class="c-dispatch__map-frame">
+          <iframe
+            src={mapEmbedUrl}
+            width="100%"
+            height="420"
+            style="border:0;"
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Store location on Google Maps"
+          ></iframe>
+        </div>
+      </div>
+    )}
+
+    {(promiseTitleHtml || promiseBody) && (
+      <aside class="c-dispatch__promise">
+        <div class="c-dispatch__promise-stamp" aria-hidden="true">
+          <div class="top">{promiseStampTop}</div>
+          <div class="big">{promiseStampBig}</div>
+          <div class="bot">{promiseStampBot}</div>
+        </div>
+        {promiseTitleHtml && <h3 class="c-dispatch__promise-title" set:html={promiseTitleHtml} />}
+        {promiseBody && <p class="c-dispatch__promise-body">{promiseBody}</p>}
+        {promiseClosing && <p class="c-dispatch__promise-closing">— {promiseClosing}</p>}
+      </aside>
+    )}
+  </div>
+</section>

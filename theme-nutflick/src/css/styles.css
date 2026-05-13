@@ -1,0 +1,68 @@
+/* ============================================================
+   theme-nutflick — global styles entry
+   Hybrid: Tailwind v4 utilities (via @theme tokens) + BEM custom CSS
+   ============================================================ */
+
+@import "tailwindcss";
+
+@theme {
+  --color-terracotta-50:  #faf3ed;
+  --color-terracotta-100: #f3e3d3;
+  --color-terracotta-200: #e8c5a4;
+  --color-terracotta-300: #db9f72;
+  --color-terracotta-400: #cc7d4f;
+  --color-terracotta-500: #b85c2e;
+  --color-terracotta-600: #9d4a23;
+  --color-terracotta-700: #7d3a1c;
+  --color-terracotta-800: #5c2a14;
+  --color-terracotta-900: #3a1a0d;
+
+  --color-forest-50:  #f1f5ed;
+  --color-forest-100: #dde6d0;
+  --color-forest-200: #b8c99a;
+  --color-forest-300: #8aa564;
+  --color-forest-400: #647d44;
+  --color-forest-500: #4a5e30;
+  --color-forest-600: #3a4a25;
+  --color-forest-700: #2d3a1c;
+  --color-forest-800: #1f2814;
+  --color-forest-900: #11160b;
+
+  --color-saffron-300: #f4c75a;
+  --color-saffron-500: #e0a330;
+  --color-saffron-700: #a3741b;
+
+  --color-berry-500: #8b2e3a;
+  --color-berry-700: #5a1d25;
+
+  --color-cream-50:  #fbf8f3;
+  --color-cream-100: #f5efe5;
+  --color-cream-200: #ebe2d2;
+  --color-cream-300: #d8c8ad;
+
+  --color-ink-100: #e8e0d3;
+  --color-ink-300: #b9ad97;
+  --color-ink-500: #7a6f5d;
+  --color-ink-700: #4a4236;
+  --color-ink-800: #2f2a22;
+  --color-ink-900: #1a1610;
+
+  --font-display: "Instrument Serif", "Cormorant Garamond", "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Custom CSS layers — order matters: tokens → base → layout → sections → overlays */
+@import "./tokens.css";
+@import "./base.css";
+@import "./header-footer.css";
+@import "./sections.css";
+@import "./buy-again.css";
+@import "./quick-add.css";
+@import "./cart-drawer.css";
+@import "./product-page.css";
+@import "./reels.css";
+@import "./blog.css";
+@import "./checkout.css";
+@import "./order-pages.css";
+@import "./search.css";

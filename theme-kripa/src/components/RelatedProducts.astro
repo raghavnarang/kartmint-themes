@@ -1,0 +1,34 @@
+---
+import type { ProductWithDetails } from "../types";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+  products: ProductWithDetails[];
+  r2Url: string;
+}
+
+const { products, r2Url } = Astro.props;
+---
+
+{products.length > 0 && (
+  <section class="bg-snow-petal py-14">
+    <div class="max-w-[1280px] mx-auto">
+      {/* Header */}
+      <div class="px-5 lg:px-8 mb-6 lg:mb-8">
+        <span class="font-hindi text-[13px] lg:text-[14px] text-orchid/70 block leading-snug">
+          आपको यह भी पसंद आएगा
+        </span>
+        <h2 class="font-display text-[22px] lg:text-[26px] font-semibold text-deep-plum leading-tight mt-0.5">
+          You May Also Like
+        </h2>
+      </div>
+
+      {/* Product grid */}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-5 px-5 lg:px-8">
+        {products.map((product) => (
+          <ProductCard product={product} variant="grid" r2Url={r2Url} />
+        ))}
+      </div>
+    </div>
+  </section>
+)}

@@ -1,0 +1,99 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import LoadMoreProducts from "../islands/LoadMoreProducts";
+
+interface PaginationMeta {
+  totalPages: number;
+  totalProducts: number;
+  pageSize: number;
+  hasMore: boolean;
+  nextPageUrl: string | null;
+}
+
+interface Props {
+  products: ProductWithDetails[];
+  pagination?: PaginationMeta;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { products, pagination, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+const totalProducts = pagination?.totalProducts ?? products.length;
+---
+
+<BaseLayout title="All Products" headerNavItems={headerNavItems} storeName={storeName} storePhone={storePhone} announcementItems={announcementItems} logoUrl={logoUrl} footerNavItems={footerNavItems} footerLogoText={footerLogoText} footerDescription={footerDescription} footerStripText={footerStripText} megaMenuProducts={megaMenuProducts}>
+
+  {/* Page header */}
+  <section class="bg-snow-petal pt-8 max-md:pt-12 pb-0">
+    <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      {/* Breadcrumb */}
+      <nav class="flex items-center gap-1.5 text-[12px] font-body mb-6 max-md:mb-4">
+        <a href="/" class="text-dusty hover:text-saffron transition-colors no-underline">Home</a>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-mist shrink-0"><polyline points="9 18 15 12 9 6"/></svg>
+        <span class="text-deep-plum font-semibold">All Products</span>
+      </nav>
+
+      <div class="flex items-end justify-between gap-4 flex-wrap mb-6 max-md:mb-4">
+        <div>
+          <h1 class="font-display text-[36px] max-md:text-[28px] font-bold text-deep-plum m-0 leading-tight">All Products</h1>
+        </div>
+        {totalProducts > 0 && (
+          <span class="inline-flex items-center gap-1.5 font-body text-[11px] font-bold tracking-[.5px] text-dusty bg-pearl border border-cloud rounded-full py-1.5 px-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="opacity-60"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            {totalProducts} {totalProducts === 1 ? "Product" : "Products"}
+          </span>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {/* Product grid */}
+  <section class="py-8 max-md:py-5 bg-snow-petal">
+    <div class="max-w-[1296px] mx-auto px-12 max-lg:px-6">
+      {products.length > 0 ? (
+        <>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-5">
+            {products.map((p) => (
+              <ProductCard product={p} variant="grid" r2Url={r2Url} />
+            ))}
+          </div>
+          {pagination && pagination.hasMore && (
+            <LoadMoreProducts
+              client:visible
+              nextPageUrl={pagination.nextPageUrl}
+              totalProducts={pagination.totalProducts}
+              pageSize={pagination.pageSize}
+              r2Url={r2Url}
+            />
+          )}
+        </>
+      ) : (
+        <div class="py-20 max-md:py-12 text-center">
+          <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-[linear-gradient(135deg,#FDE8F0,#F5D6E8)] flex items-center justify-center">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9B4D82" stroke-width="1.5" stroke-linecap="round">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+            </svg>
+          </div>
+          <h3 class="font-heading text-[22px] font-semibold text-deep-plum mb-2">No products yet</h3>
+          <p class="font-body text-[14px] text-dusty mb-6 max-w-[360px] mx-auto leading-relaxed">
+            Check back soon for new arrivals.
+          </p>
+          <a href="/" class="font-body text-[13px] font-bold text-white bg-[linear-gradient(135deg,#5C2D5E,#7A3B6A)] rounded-lg px-5 py-2.5 no-underline shadow-[0_4px_16px_rgba(92,45,94,0.15)]">
+            Back to Home
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

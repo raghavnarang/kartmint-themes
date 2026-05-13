@@ -1,0 +1,80 @@
+---
+interface Props {
+  config: Record<string, unknown>;
+}
+
+const { config } = Astro.props;
+const tagLabel = (config.tagLabel as string) || "Signature Collection";
+const title = (config.title as string) || "";
+const titleLine2 = (config.titleLine2 as string) || "";
+const hindi = (config.hindi as string) || "";
+const description = (config.description as string) || "";
+const ctaText = (config.ctaText as string) || "Shop Now";
+const ctaLink = (config.ctaLink as string) || "#";
+const imageKey = (config.imageKey as string) || "";
+const rawNames = (config.names ?? []) as Array<string | { value: string }>;
+const names = rawNames.map((n) => typeof n === "string" ? n : n.value).filter(Boolean);
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+function imgUrl(key: string) { return `${r2Url}/${key}`; }
+---
+
+<section class="py-18 px-12 max-lg:py-12 max-lg:px-6">
+  <div class="max-w-[1200px] mx-auto rounded-3xl overflow-hidden grid grid-cols-2 min-h-[460px] shadow-lg max-md:grid-cols-1">
+    {/* Left — dark panel */}
+    <div class="bg-[linear-gradient(160deg,#1A0E18,#3D1F3A,#5C2D5E)] py-14 px-12 flex flex-col justify-center relative overflow-hidden max-md:py-10 max-md:px-8">
+      <div class="absolute -top-15 -right-15 w-[200px] h-[200px] rounded-full border border-rose-blush/[.06]" />
+      <div class="absolute -bottom-10 -left-10 w-[160px] h-[160px] rounded-full border border-gold/[.08]" />
+
+      <div class="relative z-1">
+        {tagLabel && (
+          <div class="inline-flex items-center gap-2 mb-5">
+            <div class="w-2 h-2 rounded-full bg-gold" />
+            <span class="font-body text-[11px] font-bold tracking-[2.5px] uppercase text-gold">{tagLabel}</span>
+          </div>
+        )}
+
+        {title && (
+          <h2 class="font-display text-[42px] font-black text-snow-petal mb-2 leading-[1.1] max-md:text-[30px]">
+            {title}{titleLine2 && <><br/>{titleLine2}</>}
+          </h2>
+        )}
+
+        {hindi && (
+          <h3 class="font-hindi text-[22px] font-bold text-rose-blush mb-5 opacity-85 max-md:text-xl">
+            {hindi}
+          </h3>
+        )}
+
+        {description && (
+          <p class="font-body text-sm text-[rgba(220,205,215,.75)] leading-[1.7] mb-5 max-w-[380px]">
+            {description}
+          </p>
+        )}
+
+        {names.length > 0 && (
+          <div class="flex flex-wrap gap-1.5 mb-8">
+            {names.map((n) => (
+              <span class="font-hindi text-sm font-semibold pt-2 pb-0 px-3 rounded-full bg-gold/10 text-gold border border-gold/15">{n}</span>
+            ))}
+          </div>
+        )}
+
+        <a href={ctaLink} class="font-body text-sm font-bold py-3.5 px-9 rounded-[10px] bg-[linear-gradient(135deg,#B85A1A,#D4772C)] text-white no-underline cursor-pointer shadow-btn-accent tracking-[.5px] inline-flex items-center gap-2.5 active:scale-[0.97] transition-transform">
+          {ctaText}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+      </div>
+    </div>
+
+    {/* Right — image */}
+    <div class="relative">
+      {imageKey ? (
+        <img src={imgUrl(imageKey)} alt={tagLabel} class="w-full h-full object-cover object-[center_40%] block" loading="lazy" decoding="async" />
+      ) : (
+        <div class="w-full h-full bg-[linear-gradient(135deg,#FDE8F0,#F5D6E8)]" />
+      )}
+      <div class="absolute inset-0 bg-[linear-gradient(to_right,rgba(26,14,24,.15)_0%,transparent_15%)] pointer-events-none" />
+    </div>
+  </div>
+</section>

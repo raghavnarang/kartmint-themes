@@ -1,0 +1,56 @@
+---
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  message?: string;
+  homeHref?: string;
+  homeLabel?: string;
+}
+
+const {
+  eyebrow = "Coming soon",
+  title = "This page is on its way",
+  message = "We're still building this experience. In the meantime, head back to the shop.",
+  homeHref = "/",
+  homeLabel = "Back to home",
+} = Astro.props;
+---
+
+<section class="not-found">
+  <div class="container container--narrow not-found__inner">
+    <p class="not-found__eyebrow">{eyebrow}</p>
+    <h1 class="t-display not-found__title">{title}</h1>
+    <p class="t-body not-found__msg">{message}</p>
+    <a href={homeHref} class="btn btn--primary">{homeLabel}</a>
+  </div>
+</section>
+
+<style>
+  .not-found {
+    padding: clamp(64px, 12vw, 140px) 0;
+    background: var(--color-bg);
+  }
+  .not-found__inner {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .not-found__eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--terracotta-600);
+    margin: 0;
+  }
+  .not-found__title {
+    margin: 0;
+  }
+  .not-found__msg {
+    max-width: 52ch;
+    color: var(--ink-500);
+    margin: 0 0 8px;
+  }
+</style>

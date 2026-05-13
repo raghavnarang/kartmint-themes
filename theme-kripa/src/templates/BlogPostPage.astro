@@ -1,0 +1,165 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BlogProductEmbed from "../components/BlogProductEmbed.astro";
+
+interface BlogPost {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body: string | null;
+  featuredImageKey: string | null;
+  authorName: string | null;
+  tags: string[] | null;
+  status: string;
+  publishedAt: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+interface Props {
+  post: BlogPost;
+  embeddedProducts: Map<string, ProductWithDetails>;
+  r2Url: string;
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { post, embeddedProducts, r2Url, headerNavItems, storeName, storePhone, announcementItems, logoUrl, footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts } = Astro.props;
+
+function formatDate(date: string | null) {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+// Split body at product embed markers and render inline product cards
+function renderBody(body: string | null): { type: 'html'; content: string }[] | { type: 'product'; slug: string }[] {
+  if (!body) return [];
+  const parts: ({ type: 'html'; content: string } | { type: 'product'; slug: string })[] = [];
+  const regex = /<div[^>]*data-product-embed="([^"]+)"[^>]*><\/div>/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(body)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'html', content: body.slice(lastIndex, match.index) });
+    }
+    parts.push({ type: 'product', slug: match[1] });
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < body.length) {
+    parts.push({ type: 'html', content: body.slice(lastIndex) });
+  }
+
+  return parts;
+}
+
+const bodyParts = renderBody(post.body);
+
+// JSON-LD Article structured data
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: post.title,
+  description: post.seoDescription || post.excerpt || "",
+  ...(post.featuredImageKey ? { image: `${r2Url}/${post.featuredImageKey}` } : {}),
+  ...(post.authorName ? { author: { "@type": "Person", name: post.authorName } } : {}),
+  datePublished: post.publishedAt || post.createdAt || undefined,
+  dateModified: post.updatedAt || post.publishedAt || undefined,
+});
+---
+
+<BaseLayout
+  title={post.seoTitle || post.title}
+  description={post.seoDescription || post.excerpt || undefined}
+  ogType="article"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <!-- Breadcrumb -->
+    <nav class="mb-6 text-sm font-body text-dusty">
+      <a href="/" class="hover:text-deep-plum">Home</a>
+      <span class="mx-2">/</span>
+      <a href="/blog" class="hover:text-deep-plum">Blog</a>
+      <span class="mx-2">/</span>
+      <span class="text-deep-plum">{post.title}</span>
+    </nav>
+
+    <!-- Featured image -->
+    {post.featuredImageKey && (
+      <img
+        src={`${r2Url}/${post.featuredImageKey}`}
+        alt={post.title}
+        class="mb-8 w-full rounded-xl object-cover aspect-[2/1]"
+      />
+    )}
+
+    <!-- Title -->
+    <h1 class="font-heading text-3xl font-bold text-deep-plum leading-tight sm:text-4xl">
+      {post.title}
+    </h1>
+
+    <!-- Meta line -->
+    <div class="mt-4 flex flex-wrap items-center gap-3 text-sm font-body text-dusty">
+      {post.authorName && (
+        <span>By <strong class="font-medium text-deep-plum">{post.authorName}</strong></span>
+      )}
+      {post.publishedAt && (
+        <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+      )}
+    </div>
+
+    <!-- Tags -->
+    {post.tags && post.tags.length > 0 && (
+      <div class="mt-4 flex flex-wrap gap-2">
+        {post.tags.map((tag) => (
+          <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700">{tag}</span>
+        ))}
+      </div>
+    )}
+
+    <!-- Body content -->
+    <div class="mt-8 prose prose-slate max-w-none prose-headings:font-heading prose-headings:text-deep-plum prose-a:text-rose-700 prose-img:rounded-lg">
+      {bodyParts.map((part) => {
+        if (part.type === 'html') {
+          return <Fragment set:html={part.content} />;
+        }
+        const product = embeddedProducts.get(part.slug);
+        if (product) {
+          return <BlogProductEmbed product={product} r2Url={r2Url} />;
+        }
+        return null;
+      })}
+    </div>
+
+    <!-- Back to blog -->
+    <div class="mt-12 border-t border-slate-200 pt-6">
+      <a href="/blog" class="text-sm font-medium text-rose-700 hover:text-rose-800 transition-colors">
+        &larr; Back to Blog
+      </a>
+    </div>
+  </article>
+
+  <script type="application/ld+json" set:html={jsonLd} />
+</BaseLayout>

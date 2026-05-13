@@ -1,0 +1,222 @@
+---
+import type { NavItem } from "../types";
+
+interface Props {
+  headerNavItems: NavItem[];
+  storeName: string;
+  logoUrl?: string;
+  customerUrl?: string;
+}
+
+const { headerNavItems, storeName, logoUrl, customerUrl = "/account" } = Astro.props;
+
+function navItemHref(item: NavItem): string {
+  switch (item.linkType) {
+    case "page": return item.resourceSlug === "home" ? "/" : `/${item.resourceSlug}`;
+    case "product": return `/products/${item.resourceSlug}`;
+    case "category": return `/categories/${item.resourceSlug}`;
+    case "custom": return item.url || "#";
+  }
+}
+
+function targetAttrs(item: NavItem): Record<string, string> {
+  return item.openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
+const currentPath = Astro.url.pathname;
+function isActive(item: NavItem): boolean {
+  const href = navItemHref(item);
+  if (href === "/") return currentPath === "/";
+  return currentPath === href || currentPath.startsWith(href + "/");
+}
+
+function toRoman(num: number): string {
+  const map: [string, number][] = [
+    ["M", 1000], ["CM", 900], ["D", 500], ["CD", 400],
+    ["C", 100], ["XC", 90], ["L", 50], ["XL", 40],
+    ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1],
+  ];
+  let result = "";
+  let n = num;
+  for (const [sym, val] of map) {
+    while (n >= val) { result += sym; n -= val; }
+  }
+  return result;
+}
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a href="/" class="site-header__logo" aria-label={storeName}>
+      {logoUrl ? <img src={logoUrl} alt={storeName} /> : <strong>{storeName}</strong>}
+    </a>
+
+    {headerNavItems.length > 0 && (
+      <nav class="site-header__nav">
+        {headerNavItems.map((item) => (
+          <a
+            href={navItemHref(item)}
+            class:list={{ "is-active": isActive(item) }}
+            {...targetAttrs(item)}
+          >{item.title}</a>
+        ))}
+      </nav>
+    )}
+
+    <div class="site-header__actions">
+      <a href="/search" class="icon-btn icon-btn--search" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </a>
+      <a href={customerUrl} class="icon-btn icon-btn--account" aria-label="Account">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+        </svg>
+      </a>
+      <a href="/cart" class="icon-btn icon-btn--cart" aria-label="Cart" data-cart-trigger>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M5 7h14l-1.5 11a2 2 0 0 1-2 1.7H8.5a2 2 0 0 1-2-1.7L5 7Z" />
+          <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+        </svg>
+        <span class="badge js-cart-badge" data-count="0" hidden>0</span>
+      </a>
+      {headerNavItems.length > 0 && (
+        <button
+          type="button"
+          class="site-header__menu-toggle"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="site-mobile-menu"
+          data-menu-toggle
+        >
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+        </button>
+      )}
+    </div>
+  </div>
+</header>
+
+{headerNavItems.length > 0 && (
+  <div class="site-mobile-menu" id="site-mobile-menu" data-menu hidden>
+    <button
+      type="button"
+      class="site-mobile-menu__scrim"
+      aria-label="Close menu"
+      data-menu-close
+    ></button>
+    <aside class="site-mobile-menu__sheet" role="dialog" aria-modal="true" aria-label="Site menu">
+      <header class="site-mobile-menu__head">
+        <div>
+          <span class="t-eyebrow">— Index</span>
+          <h2 class="site-mobile-menu__title">Wander the <em>almanac.</em></h2>
+        </div>
+        <button
+          type="button"
+          class="site-mobile-menu__close"
+          aria-label="Close menu"
+          data-menu-close
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <nav class="site-mobile-menu__nav">
+        {headerNavItems.map((item, i) => (
+          <a
+            href={navItemHref(item)}
+            class:list={["site-mobile-menu__link", { "is-active": isActive(item) }]}
+            {...targetAttrs(item)}
+          >
+            <span class="site-mobile-menu__roman">{toRoman(i + 1)}.</span>
+            <span class="site-mobile-menu__label">{item.title}</span>
+            <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+          </a>
+        ))}
+      </nav>
+
+      <footer class="site-mobile-menu__foot">
+        <span class="t-eyebrow">— Quick access</span>
+        <div class="site-mobile-menu__quick">
+          <a href="/search" data-menu-close>Search</a>
+          <span aria-hidden="true">·</span>
+          <a href={customerUrl} data-menu-close>Account</a>
+          <span aria-hidden="true">·</span>
+          <a href="/cart" data-cart-trigger data-menu-close>Cart</a>
+        </div>
+      </footer>
+    </aside>
+  </div>
+)}
+
+<script is:inline>
+  // Delegated listeners survive Astro ClientRouter DOM swaps; lazy lookups
+  // always read the current header/menu instances.
+  (function () {
+    if (window.__nutflickMenuBound) return;
+    window.__nutflickMenuBound = true;
+
+    let lastFocus = null;
+
+    function getMenu() { return document.querySelector("[data-menu]"); }
+    function getToggle() { return document.querySelector("[data-menu-toggle]"); }
+
+    function open() {
+      const menu = getMenu();
+      const toggle = getToggle();
+      if (!menu || !toggle) return;
+      lastFocus = document.activeElement;
+      menu.hidden = false;
+      requestAnimationFrame(function () { menu.classList.add("is-open"); });
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.classList.add("is-active");
+      document.documentElement.style.overflow = "hidden";
+      const firstLink = menu.querySelector(".site-mobile-menu__link");
+      if (firstLink) firstLink.focus();
+    }
+
+    function close() {
+      const menu = getMenu();
+      const toggle = getToggle();
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.classList.remove("is-active");
+      }
+      document.documentElement.style.overflow = "";
+      if (!menu) return;
+      menu.classList.remove("is-open");
+      setTimeout(function () {
+        if (!menu.classList.contains("is-open")) menu.hidden = true;
+      }, 300);
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+    }
+
+    document.addEventListener("click", function (e) {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-menu-toggle]")) {
+        const menu = getMenu();
+        menu && menu.classList.contains("is-open") ? close() : open();
+        return;
+      }
+      if (target.closest("[data-menu-close]")) close();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      const menu = getMenu();
+      if (menu && menu.classList.contains("is-open")) close();
+    });
+
+    // Reset state after page swap — ensures overflow lock + aria are clean.
+    document.addEventListener("astro:after-swap", close);
+  })();
+</script>

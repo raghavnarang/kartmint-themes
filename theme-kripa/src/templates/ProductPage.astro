@@ -1,0 +1,362 @@
+---
+import type {
+  NavItem, ProductWithDetails, CategoryRow, AnnouncementItem,
+  ProductVideoRow, CompanionProduct, BrandStoryData,
+  CustomTab, FaqItem, TestimonialData,
+  TrustBadge, UspHighlight, DeliveryInfoItem, PaymentMethodItem,
+  ProductAttribute,
+} from "../types";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductBreadcrumbs from "../components/ProductBreadcrumbs.astro";
+import ProductGallery from "../components/ProductGallery.astro";
+import VariantGrid from "../components/VariantGrid.astro";
+import PriceDisplay from "../components/PriceDisplay.astro";
+import TrustBadges from "../components/TrustBadges.astro";
+import DeliveryInfo from "../components/DeliveryInfo.astro";
+import PaymentMethods from "../components/PaymentMethods.astro";
+import FeaturedTestimonial from "../components/FeaturedTestimonial.astro";
+import FrequentlyBoughtTogether from "../components/FrequentlyBoughtTogether.astro";
+import BrandStory from "../components/BrandStory.astro";
+
+import FaqAccordion from "../components/FaqAccordion.astro";
+import RelatedProducts from "../components/RelatedProducts.astro";
+import MobileStickyBar from "../components/MobileStickyBar.astro";
+
+interface Props {
+  product: ProductWithDetails;
+  category: CategoryRow | null;
+  apiBase: string;
+  r2Url: string;
+  videos: ProductVideoRow[];
+  attributes: ProductAttribute[];
+  trustBadges: TrustBadge[];
+  uspHighlights: UspHighlight[];
+  deliveryInfo: DeliveryInfoItem[];
+  paymentMethods: PaymentMethodItem[];
+  testimonial: TestimonialData | null;
+  faqs: FaqItem[];
+  brandStory: BrandStoryData | null;
+  fbtEnabled: boolean;
+  companions: CompanionProduct[];
+  relatedProducts: ProductWithDetails[];
+  customTabs: CustomTab[];
+  headerNavItems: NavItem[];
+  storeName?: string;
+  storePhone?: string;
+  announcementItems?: AnnouncementItem[];
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const {
+  product, category, r2Url, videos,
+  attributes, trustBadges, deliveryInfo, paymentMethods,
+  testimonial, faqs, brandStory, fbtEnabled, companions,
+  relatedProducts,
+  headerNavItems, storeName, storePhone, announcementItems, logoUrl,
+  footerNavItems, footerLogoText, footerDescription, footerStripText, megaMenuProducts,
+} = Astro.props;
+
+const firstVariant = product.variants[0];
+const hasMultipleVariants = product.variants.length > 1;
+const altName = (product as any).altName as string | null;
+const shortName = (product as any).shortName as string | null;
+const rawTags = (product as any).tags;
+const tags: string[] = Array.isArray(rawTags) ? rawTags : (typeof rawTags === "string" ? JSON.parse(rawTags) : []);
+const topTag = tags[0]?.toUpperCase() || null;
+
+// Price helpers
+const price = firstVariant.price;
+const mrp = firstVariant.mrp;
+// Variant data for client-side JS
+const variantData = product.variants.map((v) => {
+  const opts = (v as any).options;
+  const parsedOpts = opts ? (typeof opts === "string" ? JSON.parse(opts) : opts) : {};
+  return {
+    id: v.id,
+    name: v.name,
+    price: v.price,
+    mrp: v.mrp,
+    sku: v.sku,
+    hint: parsedOpts.hint || null,
+  };
+});
+
+// JSON-LD structured data
+const offers = product.variants.map((v) => {
+  const offer: Record<string, unknown> = {
+    "@type": "Offer",
+    name: v.name,
+    price: (v.price / 100).toFixed(2),
+    priceCurrency: "INR",
+    availability: "https://schema.org/InStock",
+  };
+  if (v.sku) offer.sku = v.sku;
+  return offer;
+});
+
+const jsonLd: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  description: product.shortDesc || product.seoDescription || "",
+  image: product.images.map((img) => `${r2Url}/${img.imageKey}`),
+  offers: offers.length === 1 ? offers[0] : offers,
+};
+if (firstVariant.sku) jsonLd.sku = firstVariant.sku;
+
+const firstImage = product.images[0];
+---
+
+<BaseLayout
+  title={product.seoTitle || product.name}
+  description={product.seoDescription || product.shortDesc || undefined}
+  ogImage={firstImage ? `${r2Url}/${firstImage.imageKey}` : undefined}
+  ogType="product"
+  headerNavItems={headerNavItems}
+  storeName={storeName}
+  storePhone={storePhone}
+  announcementItems={announcementItems}
+  logoUrl={logoUrl}
+  footerNavItems={footerNavItems}
+  footerLogoText={footerLogoText}
+  footerDescription={footerDescription}
+  footerStripText={footerStripText}
+  megaMenuProducts={megaMenuProducts}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <!-- Breadcrumbs -->
+  <div>
+    <div class="max-w-[1280px] mx-auto px-10 max-md:px-4 pt-8 pb-5 max-md:pt-16 max-md:pb-4">
+      <ProductBreadcrumbs
+        categoryName={category?.name ?? null}
+        categorySlug={category?.slug ?? null}
+        productName={product.name}
+      />
+    </div>
+  </div>
+
+  <!-- Product Hero: Gallery + Info -->
+  <section class="max-w-[1280px] mx-auto px-10 max-md:px-4 pb-12 max-md:pb-6">
+    <div class="flex gap-12 max-lg:flex-col max-lg:gap-6">
+
+      <!-- Left: Image Gallery -->
+      <div class="flex-[1_1_520px] max-lg:flex-none">
+        <ProductGallery
+          images={product.images}
+          videos={videos}
+          r2Url={r2Url}
+          productName={product.name}
+          tag={topTag}
+        />
+      </div>
+
+      <!-- Right: Product Info -->
+      <div class="flex-[1_1_480px] max-lg:flex-none">
+
+        <!-- Category overline -->
+        {category && (
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-5 h-px bg-orchid"></div>
+            <span class="font-body text-[11px] font-bold tracking-[2px] uppercase text-orchid">{category.name}</span>
+          </div>
+        )}
+
+        <!-- Hindi name -->
+        {altName && (
+          <h2 class="font-hindi text-[26px] max-md:text-[22px] font-bold text-deep-plum leading-tight mb-1">
+            {altName}
+          </h2>
+        )}
+
+        <!-- English name -->
+        <h1 class="font-display text-[36px] max-md:text-[28px] font-bold text-deep-plum leading-[1.1] mb-3">
+          {shortName || product.name}
+        </h1>
+
+        <!-- Stock badge -->
+        <div class="mb-5">
+          <span class="font-body text-[11px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-md" id="stock-badge">In Stock</span>
+        </div>
+
+        <!-- Short description / tagline -->
+        {product.shortDesc && (
+          <p class="font-body text-[13px] text-dusty leading-[1.6] mb-3">
+            {product.shortDesc}
+          </p>
+        )}
+
+        <!-- Full description -->
+        {product.description && (
+          <div
+            class="font-body text-[13px] text-mahak-slate/80 leading-relaxed mb-4 prose prose-sm max-w-none
+                   prose-headings:font-display prose-headings:text-deep-plum prose-headings:text-[14px]
+                   prose-strong:text-deep-plum prose-a:text-orchid prose-a:underline
+                   prose-p:my-1.5"
+            set:html={product.description}
+          />
+        )}
+
+        <div class="h-px bg-cloud mb-5"></div>
+
+        <!-- Variant Selection -->
+        {hasMultipleVariants && (
+          <div class="mb-6">
+            <div class="flex items-baseline justify-between mb-3">
+              <span class="font-body text-[13px] font-bold text-deep-plum">Select Size</span>
+              <span class="font-body text-[11px] text-dusty" id="variant-sku">SKU: {firstVariant.sku || "—"}</span>
+            </div>
+            <VariantGrid variants={product.variants} hints={variantData.map((v) => v.hint)} />
+          </div>
+        )}
+
+        <!-- Price Display -->
+        <PriceDisplay price={price} mrp={mrp} variant={firstVariant} />
+
+        <p class="font-body text-[12px] text-dusty mb-4">Inclusive of all taxes</p>
+
+        <!-- Quantity + CTA -->
+        <div class="flex gap-3 mb-4 max-md:flex-col">
+          <!-- Qty selector -->
+          <div class="flex items-center border-[1.5px] border-cloud rounded-xl overflow-hidden shrink-0 w-fit" id="qty-selector">
+            <button type="button" class="js-qty-minus w-11 h-12 max-md:h-11 bg-pearl flex items-center justify-center cursor-pointer border-none hover:bg-cloud transition-colors">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3D1F3A" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <span class="w-12 max-md:w-14 h-12 max-md:h-11 flex items-center justify-center font-body text-[15px] font-bold text-deep-plum bg-white" id="qty-display">1</span>
+            <button type="button" class="js-qty-plus w-11 h-12 max-md:h-11 bg-pearl flex items-center justify-center cursor-pointer border-none hover:bg-cloud transition-colors">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3D1F3A" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+
+          <!-- Add to Cart -->
+          <button
+            type="button"
+            class="add-to-cart-btn flex-1 py-3.5 rounded-xl border-none cursor-pointer font-body text-[15px] max-md:text-[14px] font-bold tracking-[.3px] flex items-center justify-center gap-2.5 shadow-btn-primary transition-all duration-300 active:scale-[0.97] bg-[linear-gradient(135deg,#5C2D5E,#7A3B6A)] text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+            id="hero-add-to-cart"
+            data-product-id={product.id}
+            data-variant-id={firstVariant.id}
+            data-name={product.name}
+            data-variant-name={firstVariant.name}
+            data-slug={product.slug}
+            data-price={firstVariant.price}
+            data-image={firstImage?.imageKey || ""}
+            data-base-unit={product.baseUnit || ""}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+            <span id="cart-btn-text">Add to Cart — ₹{Math.round(price / 100)}</span>
+          </button>
+        </div>
+
+        <!-- Buy Now -->
+        <button
+          type="button"
+          class="w-full py-3.5 rounded-xl border-none cursor-pointer bg-[linear-gradient(135deg,#B85A1A,#D4772C)] text-white font-body text-[15px] max-md:text-[14px] font-bold tracking-[.5px] shadow-btn-accent flex items-center justify-center gap-2.5 mb-6 active:scale-[0.97] transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+          id="buy-now-btn"
+        >
+          Buy Now
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+
+        <!-- Featured Testimonial -->
+        {testimonial && (
+          <div class="mb-6">
+            <FeaturedTestimonial testimonial={testimonial} />
+          </div>
+        )}
+
+        <!-- Trust Badges -->
+        {trustBadges.length > 0 && (
+          <div class="mb-6">
+            <TrustBadges badges={trustBadges} />
+          </div>
+        )}
+
+        <!-- Delivery Info -->
+        {deliveryInfo.length > 0 && (
+          <div class="mb-6">
+            <DeliveryInfo items={deliveryInfo} />
+          </div>
+        )}
+
+        <!-- Payment Methods -->
+        {paymentMethods.length > 0 && (
+          <PaymentMethods methods={paymentMethods} />
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Frequently Bought Together -->
+  {fbtEnabled && companions.length > 0 && (
+    <FrequentlyBoughtTogether
+      product={product}
+      companions={companions}
+      r2Url={r2Url}
+    />
+  )}
+
+  <!-- Brand Story -->
+  {brandStory && (
+    <BrandStory story={brandStory} />
+  )}
+
+  <!-- Product Details -->
+  {attributes.length > 0 && (
+    <section class="max-w-[1280px] mx-auto px-5 lg:px-8 py-10 lg:py-14">
+      <h2 class="font-display text-[20px] lg:text-[22px] font-semibold text-deep-plum mb-5">Product Details</h2>
+      <div class="rounded-2xl border border-cloud overflow-hidden">
+        {attributes.map((attr, i) => (
+          <div
+            class:list={[
+              "flex items-start gap-4 px-5 py-3.5 lg:px-6 lg:py-4",
+              i % 2 === 0 ? "bg-white" : "bg-pearl/50",
+            ]}
+          >
+            <span class="font-body text-[13px] font-semibold text-deep-plum min-w-[140px] lg:min-w-[180px]">
+              {attr.label}
+            </span>
+            <span class="font-body text-[13px] text-mahak-slate">
+              {attr.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- FAQ -->
+  {faqs.length > 0 && (
+    <section class="bg-white py-14 max-md:py-8 px-10 max-md:px-4">
+      <FaqAccordion faqs={faqs} />
+    </section>
+  )}
+
+  <!-- You May Also Like -->
+  {relatedProducts.length > 0 && (
+    <RelatedProducts products={relatedProducts} r2Url={r2Url} />
+  )}
+
+  <!-- Mobile Sticky Bar -->
+  <MobileStickyBar
+    price={price}
+    mrp={mrp}
+    variantName={firstVariant.name}
+    productId={product.id}
+    variantId={firstVariant.id}
+    productName={product.name}
+    productSlug={product.slug}
+    imageKey={firstImage?.imageKey || ""}
+    baseUnit={product.baseUnit || ""}
+  />
+
+  <!-- Variant data for client-side JS -->
+  <script type="application/json" id="product-variants-data" set:html={JSON.stringify(variantData)} />
+
+  <!-- Product page interactivity -->
+  <script src="../js/product-page.ts"></script>
+</BaseLayout>

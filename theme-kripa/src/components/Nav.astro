@@ -1,0 +1,437 @@
+---
+import type { NavItem, AnnouncementItem, ProductWithDetails } from "../types";
+import { ICON_MAP } from "../icons";
+
+interface Props {
+  headerNavItems: NavItem[];
+  storeName: string;
+  customerUrl: string;
+  logoUrl?: string;
+  announcementItems?: AnnouncementItem[];
+  megaMenuProducts?: ProductWithDetails[];
+}
+
+const { headerNavItems, storeName, customerUrl, logoUrl, announcementItems = [], megaMenuProducts = [] } = Astro.props;
+
+/* URL resolution helper */
+function navItemHref(item: NavItem): string {
+  switch (item.linkType) {
+    case 'page': return `/${item.resourceSlug}`;
+    case 'product': return `/products/${item.resourceSlug}`;
+    case 'category': return `/categories/${item.resourceSlug}`;
+    case 'custom': return item.url || '#';
+  }
+}
+
+/* Link attributes for openInNewTab */
+function targetAttrs(item: NavItem): Record<string, string> {
+  return item.openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
+/* Check if an item has a mega menu */
+function hasMegaMenu(item: NavItem): boolean {
+  const meta = item.metadata as Record<string, unknown> | null;
+  return !!meta?.megaMenu;
+}
+
+/* Get mega menu config */
+function getMegaMenuConfig(item: NavItem): { featuredProductId?: number; dealBlock?: { title?: string; subtitle?: string } } | null {
+  const meta = item.metadata as Record<string, unknown> | null;
+  return (meta?.megaMenu as { featuredProductId?: number; dealBlock?: { title?: string; subtitle?: string } }) || null;
+}
+
+/* Find a product by id from megaMenuProducts */
+function findProduct(id: number): ProductWithDetails | undefined {
+  return megaMenuProducts.find((p) => p.id === id);
+}
+
+const r2Url = import.meta.env.PUBLIC_R2_URL || "";
+
+/* Split nav items for left/right placement around centered logo */
+const mid = Math.ceil(headerNavItems.length / 2);
+const leftItems = headerNavItems.slice(0, mid);
+const rightItems = headerNavItems.slice(mid);
+
+/* Marquee: two identical halves scrolling via translateX(-50%).
+   Each half must physically overflow the widest viewport (~2000px).
+   Speed is constant (~50px/s) — duration scales with content width. */
+const estItemWidth = 400;
+const minWidthPerHalf = 2000;
+const repeatPerHalf = Math.max(2, Math.ceil(minWidthPerHalf / (announcementItems.length * estItemWidth)));
+const halfWidth = repeatPerHalf * announcementItems.length * estItemWidth;
+const MARQUEE_SPEED = 30; // px per second — consistent regardless of item count
+const marqueeSeconds = Math.round(halfWidth / MARQUEE_SPEED);
+
+/* Format price from paise to rupees */
+function formatPrice(paise: number): string {
+  return `\u20B9${(paise / 100).toLocaleString('en-IN')}`;
+}
+---
+
+<header id="mahak-header" class="fixed top-0 left-0 right-0 z-50">
+  {/* -- Announcement marquee -- */}
+  {announcementItems.length > 0 && (
+    <div id="marquee-bar" class="overflow-hidden transition-[max-height] duration-350 bg-[linear-gradient(90deg,#3D1F3A,#5C2D5E,#3D1F3A)] relative max-h-12">
+      <div class="marquee-track animate-marquee py-2.5 items-center" style={`animation-duration:${marqueeSeconds}s`}>
+        {/* Two identical halves — each min-width:100vw, animation shifts by 50% */}
+        {[0, 1].map(() => (
+          <div class="marquee-half">
+            {Array.from({ length: repeatPerHalf }, () =>
+              announcementItems.map((item) => (
+                <span class="font-body text-[12px] font-medium text-rose-blush tracking-[.3px] inline-flex items-center whitespace-nowrap shrink-0">
+                  <svg width="10" height="10" viewBox="0 0 10 10" class="mx-6 opacity-40 shrink-0"><path d="M5 0L6.5 3.5L10 5L6.5 6.5L5 10L3.5 6.5L0 5L3.5 3.5Z" fill="#C9973E"/></svg>
+                  <span class="w-3.5 h-3.5 mr-2 text-gold/70 shrink-0 inline-flex items-center">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <Fragment set:html={ICON_MAP[item.icon] || ""} />
+                    </svg>
+                  </span>
+                  <span class="leading-none">{item.text}</span>
+                </span>
+              ))
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {/* -- Main nav bar -- */}
+  <div id="nav-bar" class="transition-[background-color,backdrop-filter,box-shadow] duration-350 bg-deep-plum">
+    <div class="relative max-w-[1280px] mx-auto px-10 max-md:px-4">
+      <div class="flex items-center justify-between h-14">
+        {/* Left nav links */}
+        <nav class="flex items-center gap-8 max-md:hidden">
+          {leftItems.map((item) => {
+            if (hasMegaMenu(item) && item.children.length > 0) {
+              const megaConfig = getMegaMenuConfig(item);
+              const featuredProduct = megaConfig?.featuredProductId ? findProduct(megaConfig.featuredProductId) : undefined;
+              const dealBlock = megaConfig?.dealBlock;
+              return (
+                <div class="relative group/mega">
+                  <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250 flex items-center gap-1.5">
+                    {item.title}
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="opacity-50 group-hover/mega:opacity-100 transition-opacity"><polyline points="6 9 12 15 18 9"/></svg>
+                  </a>
+                  {/* Mega menu dropdown */}
+                  <div class="invisible group-hover/mega:visible opacity-0 group-hover/mega:opacity-100 transition-all duration-250 absolute top-full -left-6 pt-4 z-50">
+                    <div class="bg-[linear-gradient(135deg,rgba(42,21,40,.98),rgba(61,31,58,.98))] backdrop-blur-xl border border-white/[.06] rounded-2xl shadow-[0_25px_80px_rgba(0,0,0,.6)] w-[720px] overflow-hidden">
+                      <div class="flex">
+                        {/* Categories side */}
+                        <div class="flex-1 p-7">
+                          {item.children.map((group) => (
+                            group.children.length > 0 ? (
+                              <div class="mb-5 last:mb-0">
+                                <div class="font-body text-[11px] font-bold text-gold/60 tracking-[2.5px] uppercase mb-3 flex items-center gap-2">
+                                  <div class="w-4 h-px bg-gold/30"></div>
+                                  {group.title}
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-3 gap-y-1 pl-6">
+                                  {group.children.map((child) => (
+                                    <a href={navItemHref(child)} {...targetAttrs(child)} class="font-body text-[15px] text-rose-blush/60 py-2 px-2.5 rounded-md hover:text-gold hover:bg-white/[.04] transition-colors duration-150">{child.title}</a>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : (
+                              <div class="mb-5 last:mb-0">
+                                <div class="pl-6">
+                                  <a href={navItemHref(group)} {...targetAttrs(group)} class="font-body text-[15px] text-rose-blush/60 py-2 px-2.5 rounded-md hover:text-gold hover:bg-white/[.04] transition-colors duration-150 block">{group.title}</a>
+                                </div>
+                              </div>
+                            )
+                          ))}
+                          {/* View all link */}
+                          <div class="mt-6 pt-4 border-t border-white/[.06]">
+                            <a href={navItemHref(item)} {...targetAttrs(item)} class="font-body text-[13px] font-bold text-gold/70 tracking-[1px] uppercase hover:text-gold transition-colors">View All Products &rarr;</a>
+                          </div>
+                        </div>
+
+                        {/* Featured side */}
+                        {(featuredProduct || dealBlock) && (
+                          <div class="w-[240px] bg-[rgba(0,0,0,.15)] p-5 flex flex-col gap-4">
+                            {/* Featured product card */}
+                            {featuredProduct && (
+                              <a href={`/products/${featuredProduct.slug}`} class="rounded-xl overflow-hidden cursor-pointer group/feat block">
+                                <div class="relative">
+                                  {featuredProduct.images[0] && (
+                                    <img src={`${r2Url}/${featuredProduct.images[0].imageKey}`} alt={featuredProduct.images[0].altText || featuredProduct.name} class="w-full h-[180px] object-contain bg-[rgba(201,151,62,.06)] p-3" />
+                                  )}
+                                  {!!featuredProduct.featured && (
+                                    <div class="absolute top-2 left-2 font-body text-[9px] font-bold tracking-[1.5px] uppercase bg-saffron text-white px-2.5 py-1 rounded-full">Bestseller</div>
+                                  )}
+                                </div>
+                                <div class="p-3 bg-[rgba(255,255,255,.03)]">
+                                  <div class="font-heading text-[15px] font-semibold text-rose-blush/80 group-hover/feat:text-gold transition-colors">{featuredProduct.name}</div>
+                                  {featuredProduct.variants[0] && (
+                                    <div class="font-body text-[13px] text-rose-blush/40 mt-0.5">From {formatPrice(featuredProduct.variants[0].price)}</div>
+                                  )}
+                                </div>
+                              </a>
+                            )}
+                            {/* Deal block */}
+                            {dealBlock && (
+                              <div class="rounded-xl bg-[linear-gradient(135deg,rgba(201,151,62,.12),rgba(184,90,26,.1))] border border-gold/10 p-4 text-center">
+                                {dealBlock.title && <div class="font-hindi text-[15px] font-bold text-gold/80 mb-1">{dealBlock.title}</div>}
+                                {dealBlock.subtitle && <div class="font-body text-[13px] text-rose-blush/50 leading-snug" set:html={dealBlock.subtitle} />}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            } else if (item.children.length > 0) {
+              /* Simple dropdown (children but no mega menu) */
+              return (
+                <div class="relative group/dd">
+                  <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250 flex items-center gap-1.5">
+                    {item.title}
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="opacity-50 group-hover/dd:opacity-100 transition-opacity"><polyline points="6 9 12 15 18 9"/></svg>
+                  </a>
+                  <div class="invisible group-hover/dd:visible opacity-0 group-hover/dd:opacity-100 transition-all duration-250 absolute top-full -left-3 pt-4 z-50">
+                    <div class="bg-[linear-gradient(135deg,rgba(42,21,40,.98),rgba(61,31,58,.98))] backdrop-blur-xl border border-white/[.06] rounded-xl shadow-[0_15px_50px_rgba(0,0,0,.5)] min-w-[200px] py-2">
+                      {item.children.map((child) => (
+                        <a href={navItemHref(child)} {...targetAttrs(child)} class="block font-body text-[14px] text-rose-blush/60 px-5 py-2.5 hover:text-gold hover:bg-white/[.04] transition-colors duration-150">{child.title}</a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            } else {
+              /* Plain link */
+              return (
+                <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250">{item.title}</a>
+              );
+            }
+          })}
+        </nav>
+
+        {/* Center logo */}
+        <div class="absolute left-1/2 -translate-x-1/2 z-20 w-[100px] h-[100px] top-0.5 max-md:relative max-md:left-auto max-md:translate-x-0 max-md:top-auto max-md:w-[68px] max-md:h-[68px] max-md:-mb-7 max-md:z-10">
+          <a href="/" class="block w-full h-full rounded-full shadow-[0_0_6px_3px_rgba(201,151,62,.4),0_0_16px_5px_rgba(201,151,62,.15)]">
+            {logoUrl ? (
+              <img src={logoUrl} alt={storeName} class="w-full h-full rounded-full object-cover" />
+            ) : (
+              <div class="w-full h-full rounded-full bg-plum flex items-center justify-center">
+                <span class="font-heading text-2xl font-bold text-snow-petal">{storeName.charAt(0)}</span>
+              </div>
+            )}
+          </a>
+        </div>
+
+        {/* Right nav + actions */}
+        <div class="flex items-center gap-8">
+          <nav class="flex items-center gap-8 max-md:hidden">
+            {rightItems.map((item) => {
+              if (hasMegaMenu(item) && item.children.length > 0) {
+                const megaConfig = getMegaMenuConfig(item);
+                const featuredProduct = megaConfig?.featuredProductId ? findProduct(megaConfig.featuredProductId) : undefined;
+                const dealBlock = megaConfig?.dealBlock;
+                return (
+                  <div class="relative group/mega">
+                    <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250 flex items-center gap-1.5">
+                      {item.title}
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="opacity-50 group-hover/mega:opacity-100 transition-opacity"><polyline points="6 9 12 15 18 9"/></svg>
+                    </a>
+                    {/* Mega menu dropdown */}
+                    <div class="invisible group-hover/mega:visible opacity-0 group-hover/mega:opacity-100 transition-all duration-250 absolute top-full -right-6 pt-4 z-50">
+                      <div class="bg-[linear-gradient(135deg,rgba(42,21,40,.98),rgba(61,31,58,.98))] backdrop-blur-xl border border-white/[.06] rounded-2xl shadow-[0_25px_80px_rgba(0,0,0,.6)] w-[720px] overflow-hidden">
+                        <div class="flex">
+                          <div class="flex-1 p-7">
+                            {item.children.map((group) => (
+                              group.children.length > 0 ? (
+                                <div class="mb-5 last:mb-0">
+                                  <div class="font-body text-[11px] font-bold text-gold/60 tracking-[2.5px] uppercase mb-3 flex items-center gap-2">
+                                    <div class="w-4 h-px bg-gold/30"></div>
+                                    {group.title}
+                                  </div>
+                                  <div class="grid grid-cols-2 gap-x-3 gap-y-1 pl-6">
+                                    {group.children.map((child) => (
+                                      <a href={navItemHref(child)} {...targetAttrs(child)} class="font-body text-[15px] text-rose-blush/60 py-2 px-2.5 rounded-md hover:text-gold hover:bg-white/[.04] transition-colors duration-150">{child.title}</a>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div class="mb-5 last:mb-0">
+                                  <div class="pl-6">
+                                    <a href={navItemHref(group)} {...targetAttrs(group)} class="font-body text-[15px] text-rose-blush/60 py-2 px-2.5 rounded-md hover:text-gold hover:bg-white/[.04] transition-colors duration-150 block">{group.title}</a>
+                                  </div>
+                                </div>
+                              )
+                            ))}
+                            <div class="mt-6 pt-4 border-t border-white/[.06]">
+                              <a href={navItemHref(item)} {...targetAttrs(item)} class="font-body text-[13px] font-bold text-gold/70 tracking-[1px] uppercase hover:text-gold transition-colors">View All Products &rarr;</a>
+                            </div>
+                          </div>
+                          {(featuredProduct || dealBlock) && (
+                            <div class="w-[240px] bg-[rgba(0,0,0,.15)] p-5 flex flex-col gap-4">
+                              {featuredProduct && (
+                                <a href={`/products/${featuredProduct.slug}`} class="rounded-xl overflow-hidden cursor-pointer group/feat block">
+                                  <div class="relative">
+                                    {featuredProduct.images[0] && (
+                                      <img src={`${r2Url}/${featuredProduct.images[0].imageKey}`} alt={featuredProduct.images[0].altText || featuredProduct.name} class="w-full h-[180px] object-contain bg-[rgba(201,151,62,.06)] p-3" />
+                                    )}
+                                    {!!featuredProduct.featured && (
+                                      <div class="absolute top-2 left-2 font-body text-[9px] font-bold tracking-[1.5px] uppercase bg-saffron text-white px-2.5 py-1 rounded-full">Bestseller</div>
+                                    )}
+                                  </div>
+                                  <div class="p-3 bg-[rgba(255,255,255,.03)]">
+                                    <div class="font-heading text-[15px] font-semibold text-rose-blush/80 group-hover/feat:text-gold transition-colors">{featuredProduct.name}</div>
+                                    {featuredProduct.variants[0] && (
+                                      <div class="font-body text-[13px] text-rose-blush/40 mt-0.5">From {formatPrice(featuredProduct.variants[0].price)}</div>
+                                    )}
+                                  </div>
+                                </a>
+                              )}
+                              {dealBlock && (
+                                <div class="rounded-xl bg-[linear-gradient(135deg,rgba(201,151,62,.12),rgba(184,90,26,.1))] border border-gold/10 p-4 text-center">
+                                  {dealBlock.title && <div class="font-hindi text-[15px] font-bold text-gold/80 mb-1">{dealBlock.title}</div>}
+                                  {dealBlock.subtitle && <div class="font-body text-[13px] text-rose-blush/50 leading-snug" set:html={dealBlock.subtitle} />}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              } else if (item.children.length > 0) {
+                return (
+                  <div class="relative group/dd">
+                    <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250 flex items-center gap-1.5">
+                      {item.title}
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="opacity-50 group-hover/dd:opacity-100 transition-opacity"><polyline points="6 9 12 15 18 9"/></svg>
+                    </a>
+                    <div class="invisible group-hover/dd:visible opacity-0 group-hover/dd:opacity-100 transition-all duration-250 absolute top-full -right-3 pt-4 z-50">
+                      <div class="bg-[linear-gradient(135deg,rgba(42,21,40,.98),rgba(61,31,58,.98))] backdrop-blur-xl border border-white/[.06] rounded-xl shadow-[0_15px_50px_rgba(0,0,0,.5)] min-w-[200px] py-2">
+                        {item.children.map((child) => (
+                          <a href={navItemHref(child)} {...targetAttrs(child)} class="block font-body text-[14px] text-rose-blush/60 px-5 py-2.5 hover:text-gold hover:bg-white/[.04] transition-colors duration-150">{child.title}</a>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              } else {
+                return (
+                  <a href={navItemHref(item)} {...targetAttrs(item)} class="nav-link font-body text-[13px] font-medium text-rose-blush/70 tracking-[1.2px] uppercase hover:text-gold transition-colors duration-250">{item.title}</a>
+                );
+              }
+            })}
+          </nav>
+          <div class="flex items-center gap-4">
+            {/* Search */}
+            <a href="/search" aria-label="Search" class="text-rose-blush/50 hover:text-gold transition-colors duration-200">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </a>
+            {/* Account */}
+            <a href={customerUrl} aria-label="Account" class="text-rose-blush/50 hover:text-gold transition-colors duration-200">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </a>
+            {/* Cart */}
+            <button type="button" id="cart-drawer-btn" aria-label="Cart" class="relative text-rose-blush/50 hover:text-gold transition-colors duration-200 bg-transparent border-none cursor-pointer p-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+              <span id="cart-count" class="cart-count absolute -top-1.5 -right-2 w-[18px] h-[18px] rounded-full bg-saffron text-white text-[9px] font-bold flex items-center justify-center"></span>
+            </button>
+            {/* Mobile menu toggle */}
+            <button id="nav-toggle" class="md:hidden bg-transparent border-none cursor-pointer text-rose-blush/60 w-8 h-8 flex items-center justify-center" aria-label="Toggle navigation">
+              <svg id="nav-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="7" x2="21" y2="7"/>
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="17" x2="21" y2="17"/>
+              </svg>
+              <svg id="nav-icon-close" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Gold accent line */}
+    <div class="h-px bg-[linear-gradient(90deg,transparent_5%,rgba(201,151,62,.3)_30%,rgba(201,151,62,.5)_50%,rgba(201,151,62,.3)_70%,transparent_95%)]"></div>
+
+  </div>
+
+  {/* Floating mobile menu modal */}
+  <div id="nav-menu" class="mobile-menu md:hidden!">
+    <div class="mobile-menu-backdrop" id="mobile-menu-backdrop"></div>
+    <div class="mobile-menu-card">
+      {/* Close button */}
+      <div class="flex items-center justify-between px-5 pt-4 pb-2">
+        <span class="font-body text-[11px] font-bold text-gold/50 tracking-[2px] uppercase">Menu</span>
+        <button id="mobile-menu-close" class="text-rose-blush/50 hover:text-gold transition-colors bg-transparent border-none cursor-pointer p-1" aria-label="Close menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      {/* Nav links */}
+      <nav class="flex-1 overflow-y-auto px-5 pb-5">
+        {headerNavItems.map((item) => {
+          const megaConfig = hasMegaMenu(item) ? getMegaMenuConfig(item) : null;
+          const mobileFeaturedProduct = megaConfig?.featuredProductId ? findProduct(megaConfig.featuredProductId) : undefined;
+          const mobileDealBlock = megaConfig?.dealBlock;
+
+          return item.children.length > 0 ? (
+            <div class="mobile-accordion border-b border-white/5">
+              <div class="mobile-accordion-trigger flex items-center">
+                <a href={navItemHref(item)} {...targetAttrs(item)} class="flex-1 font-body text-[15px] font-semibold text-rose-blush/80 tracking-[.3px] py-3.5 hover:text-gold transition-colors">{item.title}</a>
+                <button type="button" class="mobile-accordion-toggle shrink-0 p-3 -mr-2 text-rose-blush/40 hover:text-gold transition-colors cursor-pointer bg-transparent border-none" aria-label={`Expand ${item.title} submenu`}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="mobile-accordion-chevron"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+              <div class="mobile-accordion-content"><div class="pl-2">
+                {item.children.map((child) => (
+                  child.children.length > 0 ? (
+                    <div class="mb-2">
+                      <div class="font-body text-[11px] font-bold text-gold/50 tracking-[2px] uppercase py-2">{child.title}</div>
+                      {child.children.map((sub) => (
+                        <a href={navItemHref(sub)} {...targetAttrs(sub)} class="block font-body text-[14px] text-rose-blush/55 py-2 pl-3 hover:text-gold transition-colors">{sub.title}</a>
+                      ))}
+                    </div>
+                  ) : (
+                    <a href={navItemHref(child)} {...targetAttrs(child)} class="block font-body text-[14px] text-rose-blush/55 py-2 hover:text-gold transition-colors">{child.title}</a>
+                  )
+                ))}
+
+                {(mobileFeaturedProduct || mobileDealBlock) && (
+                  <div class="mt-3 pt-3 border-t border-white/[.06] space-y-3">
+                    {mobileFeaturedProduct && (
+                      <a href={`/products/${mobileFeaturedProduct.slug}`} class="flex items-center gap-3 rounded-lg bg-white/[.04] p-2.5">
+                        {mobileFeaturedProduct.images[0] && (
+                          <img src={`${r2Url}/${mobileFeaturedProduct.images[0].imageKey}`} alt={mobileFeaturedProduct.images[0].altText || mobileFeaturedProduct.name} class="w-12 h-12 rounded-lg object-cover shrink-0 bg-[rgba(201,151,62,.06)]" />
+                        )}
+                        <div class="min-w-0">
+                          <div class="font-body text-[13px] font-medium text-rose-blush/80 truncate">{mobileFeaturedProduct.name}</div>
+                          {mobileFeaturedProduct.variants[0] && (
+                            <div class="font-body text-[12px] text-rose-blush/40">From {formatPrice(mobileFeaturedProduct.variants[0].price)}</div>
+                          )}
+                        </div>
+                      </a>
+                    )}
+                    {mobileDealBlock && (
+                      <div class="rounded-lg bg-[linear-gradient(135deg,rgba(201,151,62,.12),rgba(184,90,26,.1))] border border-gold/10 px-3 py-2.5 text-center">
+                        {mobileDealBlock.title && <div class="font-hindi text-[13px] font-bold text-gold/80">{mobileDealBlock.title}</div>}
+                        {mobileDealBlock.subtitle && <div class="font-body text-[11px] text-rose-blush/50 leading-snug" set:html={mobileDealBlock.subtitle} />}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div></div>
+            </div>
+          ) : (
+            <a href={navItemHref(item)} {...targetAttrs(item)} class="block font-body text-[15px] font-semibold text-rose-blush/80 tracking-[.3px] py-3.5 border-b border-white/5 last:border-b-0 hover:text-gold transition-colors">{item.title}</a>
+          );
+        })}
+      </nav>
+    </div>
+  </div>
+</header>
+
+{/* Spacer to offset fixed header height */}
+<div class="h-[104px] max-md:h-[68px]"></div>

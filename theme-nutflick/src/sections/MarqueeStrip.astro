@@ -1,0 +1,68 @@
+---
+interface MarqueeItem {
+  prefix?: string;
+  text: string;
+  linkUrl?: string;
+}
+
+interface Props {
+  config: Record<string, unknown>;
+  data?: unknown;
+}
+
+const { config } = Astro.props;
+
+const labelText = (config.labelText as string) || "";
+const showPulse = config.showPulse !== false;
+const labelTheme = (config.labelTheme as string) || "terracotta";
+const theme = (config.theme as string) || "ink";
+const speed = (config.speed as string) || "normal";
+const items = (config.items as MarqueeItem[]) || [];
+
+if (items.length === 0) {
+  // No items — render nothing
+}
+
+const hasLabel = !!labelText;
+
+/* Duplicate items so the marquee loops cleanly via translateX(-50%) */
+const dup = [...items, ...items];
+---
+
+{items.length > 0 && (
+  <div
+    class:list={[
+      "marquee-strip",
+      `marquee-strip--${theme}`,
+      `marquee-strip--speed-${speed}`,
+    ]}
+    data-has-label={hasLabel ? "true" : "false"}
+  >
+    {hasLabel && (
+      <div class:list={["marquee-strip__label", `marquee-strip__label--${labelTheme}`]}>
+        {showPulse && <span class="pulse" />}
+        <span>{labelText}</span>
+      </div>
+    )}
+    <div class="marquee-strip__track">
+      <span>
+        {dup.map((it) => (
+          <>
+            {it.linkUrl ? (
+              <a href={it.linkUrl} style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;">
+                {it.prefix && <span class="marquee-strip__prefix">{it.prefix}</span>}
+                <span set:html={it.text} />
+              </a>
+            ) : (
+              <span style="display:inline-flex;align-items:center;">
+                {it.prefix && <span class="marquee-strip__prefix">{it.prefix}</span>}
+                <span set:html={it.text} />
+              </span>
+            )}
+            <span class="marquee-strip__dot" />
+          </>
+        ))}
+      </span>
+    </div>
+  </div>
+)}

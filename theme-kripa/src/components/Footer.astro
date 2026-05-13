@@ -1,0 +1,127 @@
+---
+import type { NavItem } from "../types";
+
+interface Props {
+  storeName: string;
+  storePhone?: string;
+  logoUrl?: string;
+  footerNavItems?: NavItem[];
+  footerLogoText?: string;
+  footerDescription?: string;
+  footerStripText?: string;
+}
+
+const { storeName, storePhone, logoUrl, footerNavItems = [], footerLogoText, footerDescription, footerStripText } = Astro.props;
+const currentYear = new Date().getFullYear();
+
+/* URL resolution helper */
+function navItemHref(item: NavItem): string {
+  switch (item.linkType) {
+    case 'page': return `/${item.resourceSlug}`;
+    case 'product': return `/products/${item.resourceSlug}`;
+    case 'category': return `/categories/${item.resourceSlug}`;
+    case 'custom': return item.url || '#';
+  }
+}
+
+/* Link attributes for openInNewTab */
+function targetAttrs(item: NavItem): Record<string, string> {
+  return item.openInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
+const brandName = footerLogoText || storeName;
+
+/* Resolve copyright text with {year} and {storeName} placeholders */
+const defaultStripText = `\u00A9 ${currentYear} ${storeName}`;
+const copyrightText = footerStripText
+  ? footerStripText.replace(/\{year\}/g, String(currentYear)).replace(/\{storeName\}/g, storeName)
+  : defaultStripText;
+
+/* Separate footer items: items with children become columns, items without become direct links */
+const columnItems = footerNavItems.filter((item) => item.children.length > 0);
+const directLinks = footerNavItems.filter((item) => item.children.length === 0);
+
+/* Link columns count (excluding brand) */
+const linkColumnCount = columnItems.length + (directLinks.length > 0 ? 1 : 0);
+---
+
+{/* Temple, characters + grass decoration above footer */}
+<div class="w-full flex flex-col overflow-hidden">
+  {/* Temple (left) & Characters (right) — overlapping into the grass below */}
+  <div class="max-w-7xl w-full mx-auto px-10 max-md:px-6 flex justify-end -mb-9.25 max-md:-mb-5">
+    <img src="/footer-characters.png" alt="" class="w-50 max-md:w-30 h-auto pointer-events-none relative z-2" />
+  </div>
+  {/* Repeating grass strip */}
+  <div class="w-full h-15 max-md:h-10 bg-repeat-x bg-bottom bg-size-[auto_100%] z-1" style="background-image: url('/footer-grass.png');"></div>
+</div>
+
+<footer class="bg-[linear-gradient(170deg,#1A0E18,#3D1F3A,#2E1D2C)] relative overflow-hidden">
+  {/* Decorative background glows */}
+  <div class="absolute -top-20 -right-20 w-[300px] h-[300px] rounded-full bg-orchid/[.04] blur-[60px] pointer-events-none"></div>
+  <div class="absolute bottom-10 -left-16 w-[200px] h-[200px] rounded-full bg-saffron/[.03] blur-[50px] pointer-events-none"></div>
+
+  {/* -- Main footer grid -- */}
+  <div class="max-w-[1280px] mx-auto py-12 px-10 pb-8 relative z-[1] max-md:px-6">
+    <div class="footer-grid grid gap-10 mb-12 max-lg:gap-8" style={`--footer-cols: 1.8fr repeat(${linkColumnCount}, 1fr)`}>
+      {/* Brand column */}
+      <div>
+        <div class="flex items-center gap-4 mb-6">
+          {logoUrl ? (
+            <img src={logoUrl} alt={brandName} class="w-[72px] h-[72px] rounded-full border-2 border-gold/30 object-cover" />
+          ) : (
+            <div class="w-[72px] h-[72px] rounded-full border-2 border-gold/30 bg-plum flex items-center justify-center">
+              <span class="font-heading text-3xl font-bold text-snow-petal">{brandName.charAt(0)}</span>
+            </div>
+          )}
+          <div>
+            <div class="font-heading text-xl font-bold text-snow-petal leading-tight">{brandName}</div>
+          </div>
+        </div>
+        {footerDescription && (
+          <p class="font-body text-[14px] text-[rgba(220,205,215,.6)] leading-[1.75] mb-6">
+            {footerDescription}
+          </p>
+        )}
+        {storePhone && (
+          <p class="font-body text-[14px] text-[rgba(220,205,215,.6)] leading-[1.75] mb-6">
+            Phone: {storePhone}
+          </p>
+        )}
+      </div>
+
+      {/* Column items (items with children -> column header + child links) */}
+      {columnItems.map((item) => (
+        <div>
+          <h4 class="font-body text-[11px] font-bold text-gold tracking-[2px] uppercase mb-5">{item.title}</h4>
+          <div class="flex flex-col gap-0.5">
+            {item.children.map((child) => (
+              <a href={navItemHref(child)} {...targetAttrs(child)} class="footer-link block font-body text-[14px] text-[rgba(220,205,215,.55)] py-[7px] transition-all duration-200">{child.title}</a>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {/* Direct links column (top-level items without children) */}
+      {directLinks.length > 0 && (
+        <div>
+          <h4 class="font-body text-[11px] font-bold text-gold tracking-[2px] uppercase mb-5">Links</h4>
+          <div class="flex flex-col gap-0.5">
+            {directLinks.map((item) => (
+              <a href={navItemHref(item)} {...targetAttrs(item)} class="footer-link block font-body text-[14px] text-[rgba(220,205,215,.55)] py-[7px] transition-all duration-200">{item.title}</a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+
+    {/* -- Bottom bar -- */}
+    <div class="border-t border-rose-blush/[.1] pt-6 flex justify-between items-center flex-wrap gap-4">
+      <span class="font-body text-[12px] text-[rgba(220,205,215,.45)]" set:html={copyrightText} />
+      <div class="flex gap-2.5">
+        {["Visa", "UPI", "GPay", "PhonePe", "COD"].map((method) => (
+          <span class="font-body text-[11px] font-semibold text-[rgba(220,205,215,.45)] py-1.5 px-3 rounded-md bg-white/[.05] border border-rose-blush/[.1]">{method}</span>
+        ))}
+      </div>
+    </div>
+  </div>
+</footer>

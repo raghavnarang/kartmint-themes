@@ -1,0 +1,31 @@
+---
+import { ICON_MAP } from "../icons";
+
+interface Props {
+  badges: { icon: string; title: string; subtitle: string }[];
+}
+
+const { badges } = Astro.props;
+---
+
+<div class="grid grid-cols-3 gap-3">
+  {badges.map((badge) => (
+    <div class="rounded-xl bg-white border border-cloud p-4 flex flex-col items-center text-center">
+      <div class="w-10 h-10 rounded-full bg-orchid/10 flex items-center justify-center mb-3">
+        <svg
+          class="w-5 h-5 text-orchid"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <Fragment set:html={ICON_MAP[badge.icon] || ""} />
+        </svg>
+      </div>
+      <span class="font-body text-[13px] font-bold text-deep-plum leading-tight">{badge.title}</span>
+      <span class="font-body text-[11px] text-dusty mt-0.5 leading-snug">{badge.subtitle}</span>
+    </div>
+  ))}
+</div>
